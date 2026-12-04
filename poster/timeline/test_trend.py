@@ -1,6 +1,6 @@
 """Tests for `trend.py`, the Bayesian trend of the timeline frontiers.
 
-Not under the `testpaths` of the repo: run `uv run pytest timeline/test_trend.py`.
+Not under the `testpaths` of the repo: run `uv run pytest poster/timeline/test_trend.py`.
 """
 
 import importlib.util

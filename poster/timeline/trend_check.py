@@ -26,7 +26,7 @@ Checks:
 3. calibration of the predicted probability that BART overtakes the other
    group within 5, 10 and 25 years, against simulated futures.
 
-Run: `uv run python timeline/trend_check.py [--sims N]`.
+Run: `uv run python poster/timeline/trend_check.py [--sims N]`.
 """
 
 import math

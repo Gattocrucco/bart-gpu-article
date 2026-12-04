@@ -49,7 +49,7 @@ fi
 bartz_rev=$(sed -n 's/^bartz = .*rev = "\([0-9a-f]*\)".*/\1/p' pyproject.toml)
 PYTHONPATH=src uv run --no-project --python 3.14 \
     --with "bartz @ git+https://github.com/bartz-org/bartz.git@${bartz_rev}" \
-    python timeline/gen_data.py
+    python poster/timeline/gen_data.py
 
 nproc
 free -g

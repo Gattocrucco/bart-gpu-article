@@ -38,7 +38,7 @@ The crossing is reported three ways:
 The current gap gets a measurement error of `noise_sd` decades per point.
 `trend_check.py` checks calibration on simulated histories.
 
-Run in the repo environment: `uv run python timeline/trend.py -h`.
+Run in the repo environment: `uv run python poster/timeline/trend.py -h`.
 """
 
 import copy

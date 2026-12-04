@@ -214,23 +214,23 @@ The final run, from the repo root. The GPU half, as root on a fresh rented
 Ubuntu 24.04 machine:
 
 ```sh
-bash timeline/box_setup.sh          # system packages, datasets up to 10^6
+bash poster/timeline/box_setup.sh          # system packages, datasets up to 10^6
 # the 10^7 dataset: the gen_data.py command of box_setup.sh, with `-n 10000000`
-bash timeline/impls/bartz/setup.sh build 0.4.0 0.10.0 0.15.0
-bash timeline/impls/xgboost/setup.sh 0.7 0.80 3.4.1
-bash timeline/impls/catboost/setup.sh 0.6.1 1.2.10
-bash timeline/impls/lightgbm/setup.sh 4.7.0 4.7.0-cuda
-bash timeline/impls/othertrees/setup.sh thundergbm
+bash poster/timeline/impls/bartz/setup.sh build 0.4.0 0.10.0 0.15.0
+bash poster/timeline/impls/xgboost/setup.sh 0.7 0.80 3.4.1
+bash poster/timeline/impls/catboost/setup.sh 0.6.1 1.2.10
+bash poster/timeline/impls/lightgbm/setup.sh 4.7.0 4.7.0-cuda
+bash poster/timeline/impls/othertrees/setup.sh thundergbm
 
 harness() {
-    uv run --no-project --python 3.14 timeline/harness.py --threads 6 \
-        --devices gpu --out timeline/results/rtxpro5000.jsonl "$@"
+    uv run --no-project --python 3.14 poster/timeline/harness.py --threads 6 \
+        --devices gpu --out poster/timeline/results/rtxpro5000.jsonl "$@"
 }
 for d in n100000_p100 n1000000_p100 n10000000_p100; do
     # --timeout 1800 at 10^7
-    harness --data timeline/data/$d --target 20 --timeout 900 --only \
+    harness --data poster/timeline/data/$d --target 20 --timeout 900 --only \
         bartz/bartz/0.4.0/gpu bartz/bartz/0.10.0/gpu bartz/bartz/0.15.0/gpu
-    harness --data timeline/data/$d --target 10 --timeout 900 --only \
+    harness --data poster/timeline/data/$d --target 10 --timeout 900 --only \
         'xgboost/*/*/gpu_hist' 'catboost/*/*/gpu' lightgbm/lightgbm/4.7.0/gpu \
         lightgbm/lightgbm/4.7.0/cuda 'othertrees/thundergbm/*/gpu_hist'
 done
@@ -242,23 +242,23 @@ git, `uv`, `micromamba`, and from Homebrew R, gfortran, cmake, Open MPI, libomp
 and the JDK that R is configured with:
 
 ```sh
-for f in timeline/impls/*/setup-mac.sh; do bash "$f"; done
-uv run python timeline/gen_data.py -n 100000 1000000
+for f in poster/timeline/impls/*/setup-mac.sh; do bash "$f"; done
+uv run python poster/timeline/gen_data.py -n 100000 1000000
 
 harness() {
-    caffeinate -is uv run python timeline/harness.py --threads 6 \
-        --out timeline/results/m1pro.jsonl "$@"
+    caffeinate -is uv run python poster/timeline/harness.py --threads 6 \
+        --out poster/timeline/results/m1pro.jsonl "$@"
 }
-harness --data timeline/data/n100000_p100 --target 20 --timeout 900 --only 'bartz/*'
-harness --data timeline/data/n100000_p100 --target 10 --timeout 900
-harness --data timeline/data/n1000000_p100 --target 20 --timeout 1800 --only 'bartz/*'
+harness --data poster/timeline/data/n100000_p100 --target 20 --timeout 900 --only 'bartz/*'
+harness --data poster/timeline/data/n100000_p100 --target 10 --timeout 900
+harness --data poster/timeline/data/n1000000_p100 --target 20 --timeout 1800 --only 'bartz/*'
 # at 10^6 only what fits in 16 GB
-harness --data timeline/data/n1000000_p100 --target 10 --timeout 1800 --only \
+harness --data poster/timeline/data/n1000000_p100 --target 10 --timeout 1800 --only \
     'dbarts/*' 'bart/*' 'gbm/*' 'otherbart/mpibart/*' 'stochtree/stochtree/*' \
     'lightgbm/*' 'othertrees/*' 'xgboost/xgboost/0.1/*' \
     xgboost/xgboost/3.4.1/hist 'catboost/*' 'sklearn/*'
 # the two forests of 2002 take 36 minutes per tree at 10^6
-harness --data timeline/data/n1000000_p100 --target 1 --timeout 10800 --only \
+harness --data poster/timeline/data/n1000000_p100 --target 1 --timeout 10800 --only \
     'rforest/breiman-fortran/*' 'rforest/randomForest/3.3-2/*'
 ```
 
@@ -269,20 +269,20 @@ with status `ok`, at 10^5 and 10^6.
 (3.14). It appends one record per (release, config, dataset) to the output file
 and skips what is already there, so it can be interrupted and resumed;
 `--redo` times again. A release that hits the timeout at one size is skipped at
-the larger ones. Driver stderr goes to `timeline/logs/`.
+the larger ones. Driver stderr goes to `poster/timeline/logs/`.
 
 ```sh
-uv run python timeline/plot.py    # the figure, at the largest n
+uv run python poster/timeline/plot.py    # the figure, at the largest n
 ```
 
-The figures go to `timeline/plots/`, which is not in git.
+The figures go to `poster/timeline/plots/`, which is not in git.
 
 ## Trend model
 
 ```sh
-uv run python timeline/plot.py --forecast    # the figure, with both frontiers extrapolated
-uv run python timeline/trend.py              # the extrapolation alone, with its checks
-uv run pytest timeline/test_trend.py         # its tests, which a bare `pytest` does not collect
+uv run python poster/timeline/plot.py --forecast    # the figure, with both frontiers extrapolated
+uv run python poster/timeline/trend.py              # the extrapolation alone, with its checks
+uv run pytest poster/timeline/test_trend.py         # its tests, which a bare `pytest` does not collect
 ```
 
 `trend.py` is a Bayesian model of the two frontiers as jump processes, giving

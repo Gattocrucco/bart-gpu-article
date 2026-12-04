@@ -1,6 +1,6 @@
 """Write the datasets for the software timeline benchmark, see README.md.
 
-Run in the repo environment: `uv run python timeline/gen_data.py`.
+Run in the repo environment: `uv run python poster/timeline/gen_data.py`.
 """
 
 import json

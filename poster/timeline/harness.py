@@ -2,7 +2,7 @@
 """Time the releases listed in impls/*/releases.json, see README.md.
 
 Standard library only, so that it needs no environment on the benchmark
-machine: `uv run --no-project --python 3.14 timeline/harness.py ...`.
+machine: `uv run --no-project --python 3.14 poster/timeline/harness.py ...`.
 """
 
 import fnmatch

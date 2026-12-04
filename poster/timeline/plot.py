@@ -10,7 +10,7 @@ With `--forecast`, both frontiers are also extrapolated with the model of
 `trend.py`, to the date at which the BART one first gets below the other. See
 README.md.
 
-Run in the repo environment: `uv run python timeline/plot.py`.
+Run in the repo environment: `uv run python poster/timeline/plot.py`.
 """
 
 import json
