@@ -5,13 +5,14 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
-figures=(
-    # uv run python poster/barplot/plot.py
-    poster/barplot/plots/barplot.pdf
-    # uv run python poster/timeline/plot.py -n 10000000 \
-    #     --out poster/timeline/plots/timeline-n10000000.pdf
-    poster/timeline/plots/timeline-n10000000.pdf
-    # a figure of the article, in git: make article-plots copy-plots
-    article/time-single-1000.pdf
-)
-cp -v "${figures[@]}" poster/poster/
+# uv run python poster/barplot/plot.py
+cp -v poster/barplot/plots/barplot.pdf poster/poster/
+
+# uv run python poster/timeline/plot.py -n 10000000 \
+#     --out poster/timeline/plots/timeline-n10000000.pdf
+cp -v poster/timeline/plots/timeline-n10000000.pdf poster/poster/
+
+# a figure of the article in its variant for the poster, which keeps the name
+# of the one in article/:
+# MPLBACKEND=agg uv run benchmark-plot --filter --factor 1000 --poster
+cp -v plots/benchmark-plot-3-1000-poster.pdf poster/poster/time-single-1000.pdf
