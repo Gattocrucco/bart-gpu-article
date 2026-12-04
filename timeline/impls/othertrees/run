@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# usage: run <impl> <version> <config> --data DIR --work W --threads T
+# impl is ydf, h2o, thundergbm or pgbrt: each has its own driver bench_<impl>.py
+# and its own environment envs/<impl>-<version>.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+impl=$1 version=$2 config=$3
+shift 3
+export TL_COMMON="${TL_COMMON:-$here/../../common}"
+
+env="$here/envs/$impl-$version"
+python="$env/bin/python"
+# without the environment of that release, fall back to whatever python is on
+# PATH: only useful to try the harness on a machine that has not been set up
+[ -x "$python" ] || python=python
+
+case "$impl" in
+thundergbm)
+    # the wheel links libcusparse.so.11 (CUDA 11) and has a RUNPATH to
+    # /usr/local/cuda/lib64, which is CUDA 13 here: take it from the
+    # nvidia-cusparse-cu11 wheel instead
+    cusparse=$(echo "$env"/lib/python3*/site-packages/nvidia/cusparse/lib)
+    export LD_LIBRARY_PATH="$cusparse"
+    # the wheel has only sm_52 code plus PTX: the driver JIT-compiles it for
+    # this GPU on first use. A private cache, filled by setup.sh, so that the
+    # timed runs never pay for that and other packages cannot evict it
+    export CUDA_CACHE_PATH="$env/cuda-cache" CUDA_CACHE_MAXSIZE=4294967296
+    ;;
+pgbrt)
+    # the MPI binary built by setup.sh
+    export TL_PGBRT="$env/bin/pgbrt"
+    ;;
+esac
+
+exec "$python" "$here/bench_$impl.py" --impl "$impl" --version "$version" --config "$config" "$@"

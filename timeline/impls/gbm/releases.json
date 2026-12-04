@@ -1,0 +1,183 @@
+{
+  "family": "gbm",
+  "work_unit": "tree",
+  "work_min": 2,
+  "work_max": 400,
+  "releases": [
+    {
+      "impl": "gbm",
+      "method": "boosting",
+      "version": "0.6",
+      "date": "2003-02-21",
+      "date_source": "CRAN",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
+      "status": "ok",
+      "notes": "CRAN source + patches/gbm-0.6.patch: NAMESPACE (required since R 3.0), Depends without modreg (merged into stats in R 1.9), src/Makevars with -include climits and -fpermissive (CHAR() is const), and the fixed node pool NODEFACTORY_NODE_RESERVE raised from 50 to 256, without which a tree cannot reach 63 splits (every split takes three terminal nodes, one for missing values). Formula interface (gbm.fit only from 1.1), formula spelled out because 0.6 calls terms() without the data. interaction.depth=63 splits = 64 leaves, grown best-first with no depth limit; train.fraction=1 (0.6 defaults to 0.5), bag.fraction=1, shrinkage=0.1, keep.data=FALSE, n.minobsinnode at the default 10. Single-threaded. Exact splits on presorted raw values, no bins. fit_s includes model.frame and presorting.",
+      "mac": {
+        "status": "ok",
+        "notes": "Homebrew R 4.5.1 (aarch64, /opt/homebrew/bin/R), Apple clang 21.0.0 for C++; CRAN source + the Linux patches/gbm-0.6.patch (node pool 256, R glue) + patches/gbm-0.6-mac.patch: clang ignores -fpermissive, so the one CHAR() passed to a char * parameter gets the (char *) cast that -fpermissive makes implicitly under gcc. Same driver and settings, single-threaded, no BLAS. run hides the user's site library (R_LIBS_SITE). Peak RSS: 0.26 GB at n=1e4 (W=60), 0.89 GB at 1e5 (W=2), about 7 GB at 1e6: fits in 16 GB."
+      }
+    },
+    {
+      "impl": "gbm",
+      "method": "boosting",
+      "version": "1.0",
+      "date": "2003-07-15",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "gbm",
+      "method": "boosting",
+      "version": "1.3-5",
+      "date": "2004-11-09",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "gbm",
+      "method": "boosting",
+      "version": "1.5-7",
+      "date": "2006-04-18",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "gbm",
+      "method": "boosting",
+      "version": "1.6-3",
+      "date": "2007-08-04",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "gbm",
+      "method": "boosting",
+      "version": "2.0-8",
+      "date": "2013-01-18",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "gbm",
+      "method": "boosting",
+      "version": "2.1.1",
+      "date": "2015-03-11",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "gbm",
+      "method": "boosting",
+      "version": "2.1.5",
+      "date": "2019-01-14",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "gbm",
+      "method": "boosting",
+      "version": "2.1.8",
+      "date": "2020-07-15",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "gbm",
+      "method": "boosting",
+      "version": "2.2.2",
+      "date": "2024-06-28",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "gbm",
+      "method": "boosting",
+      "version": "2.3.1",
+      "date": "2026-07-09",
+      "date_source": "CRAN",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
+      "status": "ok",
+      "notes": "CRAN source + patches/gbm-2.3.1.patch: node pool NODEFACTORY_NODGBM_RESERVE raised from 101 to 256 and the R-level check interaction.depth <= 49 (checkID) raised to 63; nothing else changed. gbm.fit with interaction.depth=63 (64 leaves, best-first, no depth limit), nTrain=n, bag.fraction=1, shrinkage=0.1, keep.data=FALSE, n.minobsinnode default 10. Single-threaded (n.cores only parallelizes CV). Same test predictions as 0.6 to 15 digits."
+    },
+    {
+      "impl": "gbm3",
+      "method": "boosting",
+      "version": "3.0",
+      "date": "2024-01-22",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "gbm3",
+      "method": "boosting",
+      "version": "3.0.2",
+      "date": "2026-07-13",
+      "date_source": "CRAN",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
+      "status": "ok",
+      "notes": "CRAN source + patches/gbm3-3.0.2.patch: the R-level check interaction_depth <= 49 raised to 63 (the C++ sizes its node arrays from the depth). gbmt_fit on a data.frame (it fails on a matrix), interaction_depth=63, num_train=n, bag_fraction=1, shrinkage=0.1, min_num_obs_in_node=10, cv_folds=1, keep_gbm_data=FALSE, threads from --threads via gbmParallel(num_threads). Current Rcpp from CRAN in the same library. Same test predictions as gbm 0.6 and 2.3.1 to 15 digits."
+    }
+  ]
+}

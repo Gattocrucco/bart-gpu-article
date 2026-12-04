@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# usage: run <impl> <version> <config> --data DIR --work W --threads T
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+impl=$1 version=$2 config=$3
+shift 3
+export TL_COMMON="${TL_COMMON:-$here/../../common}"
+env="$here/envs/$impl-$version"
+
+if [ "$(uname)" = Darwin ]; then
+    # Homebrew's R and gfortran (setup-mac.sh). R_LIBS_SITE: hide the user's
+    # site library, which holds other releases, so that dependencies come from
+    # the release's library or R's own.
+    if [ -d "$env" ]; then export R_LIBS_SITE="$env"; fi
+    rscript=${TL_RSCRIPT:-/opt/homebrew/bin/Rscript}
+    export TL_GFORTRAN=${TL_GFORTRAN:-/opt/homebrew/bin/gfortran}
+else
+    rscript=/usr/bin/Rscript
+fi
+
+if [ "$impl" = breiman-fortran ]; then
+    # the environment holds the pristine RFR.f; the driver compiles it
+    export TL_ENV="$env"
+    exec "$rscript" --vanilla "$here/bench_rfr.R" --impl "$impl" --version "$version" --config "$config" "$@"
+fi
+
+# without the library of that release, the driver falls back to whatever is
+# installed: only useful to try the harness on a machine that has not been set up
+if [ -d "$env" ]; then export TL_RLIB="$env"; fi
+
+exec "$rscript" --vanilla "$here/bench.R" --impl "$impl" --version "$version" --config "$config" "$@"

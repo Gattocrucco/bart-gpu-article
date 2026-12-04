@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# usage: run <impl> <version> <config> --data DIR --work W --threads T
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+impl=$1 version=$2 config=$3
+shift 3
+export TL_COMMON="${TL_COMMON:-$here/../../common}"
+
+lib="$here/envs/$impl-$version"
+if [ ! -d "$lib" ]; then
+    echo "no environment $lib: run setup.sh $version" >&2
+    exit 1
+fi
+export R_LIBS="$lib"
+# one thread: R links the multithreaded OpenBLAS on the box, whose
+# threads the BLAS calls of the samplers must not use
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+
+if [ "$(uname)" = Darwin ]; then
+    # Homebrew's R (setup-mac.sh). It links Homebrew's OpenBLAS, built with
+    # OpenMP, so the two variables above keep its BLAS single-threaded too;
+    # VECLIB_MAXIMUM_THREADS would do it for an R linked to Accelerate.
+    # R_LIBS_SITE: hide the user's site library, which holds other releases.
+    export VECLIB_MAXIMUM_THREADS=1 R_LIBS_SITE="$lib"
+    rscript=${TL_RSCRIPT:-/opt/homebrew/bin/Rscript}
+else
+    rscript=/usr/bin/Rscript
+fi
+
+exec "$rscript" --vanilla "$here/bench.R" --impl "$impl" --version "$version" --config "$config" "$@"

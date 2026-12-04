@@ -1,0 +1,140 @@
+{
+  "family": "stochtree",
+  "work_unit": "sweep",
+  "work_min": 2,
+  "work_max": 2000,
+  "releases": [
+    {
+      "impl": "xbart",
+      "method": "bart",
+      "version": "0.1",
+      "date": "2019-04-09",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "gfr",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "gfr",
+      "status": "ok",
+      "notes": "Only macOS wheels on PyPI: built from the sdist with the system gcc 13 (-std=gnu++11 from setup.py, -O3 from the Python build) in a micromamba conda-forge env, Python 3.7.12 + numpy 1.16.6. GFR only: one unit of work is one grow-from-root sweep over the 200 trees. Defaults kept that set the cost per sweep: num_cutpoints=100 candidate cutpoints per variable, n_min=1 (minimum leaf size), max_depth_num=250, alpha=0.95, beta=1.25 (tree prior), tau='auto'=1/num_trees, kap=16, s=4. burnin=0 instead of 15 so that W < 16 is allowed; the marginal cost is that of steady-state post-burn-in sweeps either way. parallel=False (default): its only thread setting is this bool, which starts std::thread::hardware_concurrency() workers (16 on the box, regardless of taskset); with 4 pinned cores parallel=True was 2-3x slower than serial at n=1e4. Test prediction: mean over all W sweeps. Version from the installed distribution metadata (pkg_resources; the package has no __version__), plus a check that the module is loaded from the release's env. mtry='auto' = int(sqrt(p)) = 10 here, applied only after burn-in (burn-in sweeps evaluate all p variables): with burnin=0 every sweep but the first uses mtry=10.",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh. Built from the PyPI sdist (its SWIG wrapper is included, so no swig needed; the PyPI macOS wheels are x86_64 only) with Apple clang 21 (flags from conda-forge's Python: -O2, vs -O3 on Linux; -std=gnu++11 -g from setup.py) into a micromamba conda-forge env with Python 3.8.20 and numpy 1.19.5 (no Python 3.7 / numpy 1.16 for osx-arm64; setuptools < 70 for pkg_resources). Threads: single-threaded (parallel=False, as on Linux). Peak RSS: 295 MB at n=1e4 (W=1; 325 MB at W=6), 1806 MB at n=1e5 (W=1): about 17 GB expected at n=1e6, more than this machine has: time it at n=1e5 only."
+      }
+    },
+    {
+      "impl": "xbart",
+      "method": "bart",
+      "version": "0.1.8",
+      "date": "2020-03-02",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "gfr",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "gfr",
+      "status": "ok",
+      "notes": "Only macOS/Windows wheels on PyPI: built from the sdist with the system gcc 13 (-std=gnu++11 from setup.py, -O2 from the Python build) in a micromamba conda-forge env, Python 3.8.20 + numpy 1.18.5. GFR only: one unit of work is one grow-from-root sweep over the 200 trees. Defaults kept that set the cost per sweep: num_cutpoints=100 candidate cutpoints per variable, n_min=1 (minimum leaf size), max_depth_num=250, alpha=0.95, beta=1.25 (tree prior), tau='auto'=1/num_trees, kap=16, s=4. burnin=0 instead of 15 so that W < 16 is allowed; the marginal cost is that of steady-state post-burn-in sweeps either way. parallel=False (default): its only thread setting is this bool, which starts std::thread::hardware_concurrency() workers (16 on the box, regardless of taskset); with 4 pinned cores parallel=True was 2-3x slower than serial at n=1e4. Test prediction: mean over all W sweeps. Version from the installed distribution metadata (pkg_resources; the package has no __version__), plus a check that the module is loaded from the release's env. mtry='auto' = p = 100 here (all variables at every node), so burn-in does not change the cost; no_split_penality='auto'=log(num_cutpoints)."
+    },
+    {
+      "impl": "stochtree",
+      "method": "bart",
+      "version": "0.0.1",
+      "date": "2024-07-09",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "mcmc",
+          "device": "cpu"
+        },
+        {
+          "name": "gfr",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "mcmc",
+      "status": "ok",
+      "notes": "Only a macOS wheel on PyPI: built from the sdist (CMake Release, -O3, system gcc 13) with uv, Python 3.12.16, --exclude-newer 2024-07-10; the sdist declares no runtime dependencies, installed explicitly: numpy 2.0.0, scipy 1.14.0, pandas 2.2.2, scikit-learn 1.5.1. No thread setting: single-threaded. Configs: mcmc = num_gfr=0, num_burnin=0, num_mcmc=W (classic BART MH from root); gfr = num_gfr=W, num_burnin=0, num_mcmc=0 (XBART sweeps, all kept). The release default mix is num_gfr=5, num_burnin=0, num_mcmc=100 (warm-start BART: 5 GFR sweeps then MCMC), so default_config is mcmc, which dominates it. cutpoint_grid_size=100 kept at default: it is only used by GFR (candidate cutpoints, as XBART's num_cutpoints); MCMC draws split values uniformly within the node's range of the variable, no grid. Other defaults: alpha=0.95, beta=2, min_samples_leaf=5, leaf scale sampled. sample() caches the training-set predictions of every kept draw (O(W n)), unavoidable from the API; at n=1e4 keeping all draws cost about the same as burning them in. X_test is not passed to sample(): test prediction (mean over the kept draws) is outside the timing. Version from importlib.metadata (no __version__ in 0.0.1), plus a check that the module is loaded from the release's env. "
+    },
+    {
+      "impl": "stochtree",
+      "method": "bart",
+      "version": "0.1.0",
+      "date": "2025-04-10",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "stochtree",
+      "method": "bart",
+      "version": "0.2.0",
+      "date": "2025-11-25",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "stochtree",
+      "method": "bart",
+      "version": "0.3.0",
+      "date": "2026-01-28",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "stochtree",
+      "method": "bart",
+      "version": "0.4.0",
+      "date": "2026-03-06",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "stochtree",
+      "method": "bart",
+      "version": "0.4.5",
+      "date": "2026-06-29",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "mcmc",
+          "device": "cpu"
+        },
+        {
+          "name": "gfr",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "mcmc",
+      "status": "ok",
+      "notes": "Linux wheel from PyPI, uv, Python 3.13, --exclude-newer 2026-06-30. num_threads=T (OpenMP, default 1). Configs: mcmc = num_gfr=0, num_burnin=0, num_mcmc=W (classic BART MH from root); gfr = num_gfr=W, num_burnin=0, num_mcmc=0 (XBART sweeps, all kept). The release default mix is num_gfr=5, num_burnin=0, num_mcmc=100 (warm-start BART: 5 GFR sweeps then MCMC), so default_config is mcmc, which dominates it. cutpoint_grid_size=100 kept at default: it is only used by GFR (candidate cutpoints, as XBART's num_cutpoints); MCMC draws split values uniformly within the node's range of the variable, no grid. Other defaults: alpha=0.95, beta=2, min_samples_leaf=5, leaf scale sampled. sample() caches the training-set predictions of every kept draw (O(W n)), unavoidable from the API; at n=1e4 keeping all draws cost about the same as burning them in. X_test is not passed to sample(): test prediction (mean over the kept draws) is outside the timing. Version from importlib.metadata (no __version__ in 0.0.1), plus a check that the module is loaded from the release's env. On the loaded box (load 6-9 on a 5.12-CPU quota, throttled in 65% of the scheduler periods) OpenMP with num_threads=4 was much slower than 1 thread at n=1e4: mcmc 0.14 vs 0.035 s/sweep on free cores, 0.83 in the harness smoke run on the shared cores 0-3; gfr 10 (smoke, 4 threads) vs 4 s/sweep (1 thread). To be re-checked on a quiet machine.",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro), configs mcmc and gfr: setup-mac.sh, PyPI macosx arm64 wheel in a uv venv (Python 3.13), --exclude-newer 2026-06-30 as on Linux; the wheel bundles its own LLVM libomp. Threads: num_threads=T (OpenMP). n=1e5: gfr 3 sweeps 137 s at 1 thread vs 52 s at 6 (3.3 cores busy); mcmc 40 sweeps 21 s vs 15.6 s (MCMC barely parallel, ~1.2 cores). Peak RSS (W=10, 6 threads): mcmc 253 MB at n=1e4, 935 MB at n=1e5; gfr 285 MB, 977 MB: about 8 GB expected at n=1e6, plus 8 MB per kept draw for the cached training predictions (O(W n)). gfr at n=1e5 took ~19 s per sweep here, so at n=1e6 expect minutes per sweep."
+      }
+    }
+  ]
+}

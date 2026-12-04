@@ -1,0 +1,7 @@
+# R_MAKEVARS_USER for old releases built with R 4.6 (build flags only):
+# - io.c passes a buffer as a printf format, which Ubuntu's R build flags turn
+#   into an error with -Werror=format-security;
+# - linearAlgebra.c calls dgemv without the hidden Fortran string length that
+#   R >= 4.3 headers declare: DONT_USE_FC_LEN_T restores the old prototypes.
+CFLAGS += -Wno-error=format-security -DDONT_USE_FC_LEN_T
+CXXFLAGS += -Wno-error=format-security -DDONT_USE_FC_LEN_T

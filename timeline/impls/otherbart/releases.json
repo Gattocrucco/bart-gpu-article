@@ -1,0 +1,84 @@
+{
+  "family": "otherbart",
+  "work_unit": "sweep",
+  "work_min": 2,
+  "work_max": 2000,
+  "releases": [
+    {
+      "impl": "mpibart",
+      "method": "bart",
+      "version": "2013",
+      "date": "2013-09-07",
+      "date_source": "arXiv 1309.1906, the paper announcing the code. The surviving archive is later: Makefile 2014-03-09, README 2014-09-15, sources re-saved 2019-12-11 with 'Copyright 2012-2016'",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
+      "status": "ok",
+      "notes": "Source: mpibart.zip (sha256 8dcc7816...7fa4, AGPL-3) fetched from https://www.matthewpratola.com/wp-content/uploads/2019/12/mpibart.zip on 2026-12-03 (the link on matthewpratola.com/mpibart, without www., timed out repeatedly; the www. host answered at once). Built with its own Makefile (mpic++ -O2 -g, Open MPI 4.1.6, gcc 13.3), no patches. Date: the archive's newest file mtime before a 2019-12-11 re-save (README.txt, do-mpibart.R, do1.R: 2014-09-15; mpipred.cpp 2014-05-04, Makefile 2014-03-09). The other .cpp/.h files carry 2019-12-11 mtimes and AGPL headers 'Copyright (C) 2012-2016', so the code could be as late as 2016. Driven by a Python replica of what mpiBart() in the archive's pbart.R writes and runs, with its defaults (m=200, sigdf=3, sigquant=0.9 with sigma estimated by least squares, kfac=2, thin=1) except burn=0, nd=W (defaults 500, 1000). Birth/death moves only, alpha=0.95, beta=2, RNG seed hard-coded to 99. Cutpoints: 100 equally spaced per variable, hard-coded in mpibart.cpp, so not 255. MPI layout: T processes (from --threads, at least 2), rank 0 a master that holds no data, ranks 1..T-1 each a contiguous slice of the rows; mpirun --bind-to none (keeps the harness's taskset) --oversubscribe (needed at T=1, where master and worker share the core, with mpi_yield_when_idle=1 so that the waiting one does not spin). Writing the input text files is inside fit_s, a fixed cost. Test prediction: bartpred on one process, posterior mean of all draws. No version string: run checks the sha256 of the archive the binaries were built from against setup.sh and reports the catalogue version. Scaling (box under load 6-9 on a 5.12-CPU quota, so rough): 1 vs 4 worker processes (np 2 vs 5) 0.25 vs 0.073 s/sweep at n=1e4 (3.4x), 2.9-3.1 vs 1.3-2.6 s/sweep at n=1e5 (1.2-2.2x); the Open MPI default busy-polling makes it very sensitive to CPU contention (harness smoke run on the shared cores 0-3: 1.0 s/sweep vs 0.033 on free cores with np=4).",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): mpibart section of setup-mac.sh. Same archive (sha256 checked; downloaded fine, vendor/ copy as fallback), built with its Makefile and Homebrew's Open MPI 5.0.7 mpic++ (Apple clang 21, -Wall -g -O2), no patches; driver python: uv venv Python 3.13 + numpy. Driver changes, macOS only: no --allow-run-as-root, and PMIX_MCA_pif_base_retain_loopback=1 PMIX_MCA_ptl_tcp_if_include=lo0 in the environment of mpirun, because this Mac's firewall blocks incoming connections and PMIx otherwise listens on the LAN address, so MPI_Init fails ('PML add procs failed'). --oversubscribe and mpi_yield_when_idle still work in Open MPI 5. Processes: T (master + T-1 workers), as on Linux. Scaling at n=1e5, 30 sweeps (machine shared with another build, so rough): 58 s with 2 processes, 39 s with 6 (4.7 cores busy). Peak RSS summed over the process tree (W=10, 6 processes): 181 MB at n=1e4, 615 MB at n=1e5: about 5 GB expected at n=1e6, plus ~1.5 GB of input text files in TMPDIR."
+      }
+    },
+    {
+      "impl": "OpenBT",
+      "method": "bart",
+      "version": "1.2.0",
+      "date": "2026-08-03",
+      "date_source": "GitHub tag v1.2.0 of bandframework/OpenBT",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
+      "status": "ok",
+      "notes": "Tag v1.2.0 (7048a73) of github.com/bandframework/OpenBT, release build as tools/build_openbt_clt.sh does it (meson --buildtype=release: -O3, -DSILENT, MPI on, no OpenMP), Eigen 5.0.1 from the tag's wrap file, Open MPI 4.1.6, gcc 13.3, no patches. Driven by a Python replica of what Ropenbt's openbt(model='bart') and predict.openbt write and run (the R wrapper itself only writes text files and calls system()). Wrapper defaults kept: ntree=200, ntreeh=1 (homoscedastic), k=2, base=0.95, power=2, overallnu=10, overallsd=sd(y), pbd=0.7, pb=0.5, stepwpert=0.1, probchv=0.1, minnumbot=5. Changed: numcut=255 (default 100; same grid rule, floor(min) to ceiling(max)), nadapt=0, nskip=0, ndpost=W (defaults 1000, 100, 1000). MPI layout: T processes (from --threads, at least 2), rank 0 a master that holds no data, ranks 1..T-1 each a contiguous slice of the rows; mpirun --bind-to none (keeps the harness's taskset) --oversubscribe (needed at T=1, where master and worker share the core, with mpi_yield_when_idle=1 so that the waiting one does not spin). Writing the input text files is inside fit_s, a fixed cost. Every kept draw also computes per-observation influence statistics (Cook's distance, KL, CPO); at n=1e4 a kept draw cost about 1.5x a burn-in iteration (1.2 vs 0.8 s/sweep, 4 processes). Each tree update re-sums all 200 trees over the data (ambrt::draw calls setf), so a sweep costs O(m^2 n). numcut did not change the cost. Test prediction: openbtpred, mean of the posterior draws. The programs have no version option: run checks `git describe --exact-match` of the source checkout the binaries were built from. Scaling (box under load 6-9 on a 5.12-CPU quota, so rough): 1 vs 4 worker processes (np 2 vs 5) 1.34 vs 0.44 s/sweep at n=1e4 (3.1x), 19.9 vs 10.4 s/sweep at n=1e5 (1.9x; another pair of runs gave 6.7 vs 12.5, under load 9)."
+    },
+    {
+      "impl": "flexBART",
+      "method": "bart",
+      "version": "2.0.6",
+      "date": "2026-10-01",
+      "date_source": "CRAN",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
+      "status": "ok",
+      "notes": "CRAN (the current release on 2026-12-03), install.packages into its own library with the system R 4.6.2 and current CRAN dependencies (Rcpp, RcppArmadillo, glmnet). Formula interface Y ~ bart(.). Changed: M_vec=200 (default 50), n.chains=1 (default 4), burn=1 (the minimum allowed) and nd=W-1 (defaults 1000, 1000), save_samples=FALSE and save_trees=FALSE (defaults TRUE: they keep O(W n) draws and text trees); test_data is passed, so the test-set mean is accumulated during the MCMC as dbarts does with x.test. Defaults kept: alpha=0.95, beta=2, tau, nu=3, sigquant=0.9, sigma initialized by LASSO, sparse=TRUE (Linero's Dirichlet split prior). Continuous predictors are rescaled to [-1, 1] and cutpoints drawn from a continuous interval: there is no grid, so 255 cutpoints does not apply. Single-threaded (no thread setting for one chain).",
+      "mac": {
+        "status": "ok",
+        "notes": "Homebrew R 4.5.1 (aarch64), Apple clang 21.0.0; flexBART and its dependencies (Rcpp 1.1.2, RcppArmadillo 15.8.0-1, RcppEigen 0.3.4.0.2, glmnet 5.2, foreach, iterators, shape) built from source from the P3M snapshot 2026-12-01, in which 2.0.6 is current (Linux took current CRAN on 2026-12-03), setup-mac.sh. flexBART is compiled without OpenMP (Homebrew R has no OpenMP flags; RcppArmadillo's own library found Homebrew's libomp, flexBART does not use it) and calls Homebrew's OpenBLAS through Armadillo with the harness's OMP/OPENBLAS_NUM_THREADS=T, as on Linux. run hides the user's site library (R_LIBS_SITE). Peak RSS: 0.39 GB at n=1e4, 1.72 GB at 1e5 (W=20), so about 15 GB at 1e6: does not fit in 16 GB, time at 1e5 only."
+      }
+    },
+    {
+      "impl": "pymc-bart",
+      "method": "bart",
+      "version": "0.13.1",
+      "date": "2026-08-16",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
+      "status": "ok",
+      "notes": "PyPI, uv, Python 3.13, --exclude-newer 2026-08-17: pymc 6.3.1, pytensor 3.3.0, bartrs 0.4.0 (the Rust particle-Gibbs backend, single-threaded). Model as in the pymc-bart examples: mu ~ BART(X, y, m=200) (default m=50; alpha=0.95, beta=2, constant leaves), sigma ~ HalfNormal(sd(y)), y ~ Normal(mu, sigma); pm.sample assigns PGBART to mu (num_particles=10 default) and NUTS to sigma; one chain. One unit of work = one full update of the 200 trees: PGBART(batch=(1.0, 1.0)) instead of the default (0.1, 0.1) that updates 10% of the trees per iteration, so each PyMC iteration is one sweep (checked: about 10x the time per iteration of the default). W iterations = W//2 tune (burn-in, NUTS adapts its step size) + the rest kept; var_names=['sigma'] so the n-vector mu is not stored at every draw; blas_cores=T. pytensor compilation (cached in ~/.pytensor) is a fixed cost inside fit_s. Test prediction: mean over all kept draws of the stored trees."
+    }
+  ]
+}

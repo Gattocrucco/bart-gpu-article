@@ -1,0 +1,360 @@
+{
+  "family": "rforest",
+  "work_unit": "tree",
+  "work_min": 1,
+  "work_max": 200,
+  "releases": [
+    {
+      "impl": "breiman-fortran",
+      "method": "forest",
+      "version": "RFR-2002",
+      "date": "2002-03-13",
+      "date_source": "'Last change: LB 13 Mar 2002' in the header of RFR.f",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
+      "status": "ok",
+      "notes": "https://www.stat.berkeley.edu/~breiman/RandomForests/reg_examples/RFR.f (sha256 checked in setup.sh). bench_rfr.R generates and compiles a source per run: PARAMETER statement with mdim=100, nsample=n, ntest, jbt=W, mtry=mdim/3=33, nthsize=5 (nodes with <= 5 cases are not split), jprint=0, imp=0 (imax0, missing in gfortran, becomes max); the block reading his example file replaced by a reader of our binary files; a timer around the tree loop and a dump of ypred appended. Tree code, bootstrap and RNG untouched. gfortran -O2 -std=f2003: with GNU extensions on, the intrinsic RAND shadows the program's own rand(). fit_s (system_clock around the tree loop) includes the per-tree out-of-bag prediction of the training set and prediction of the test set, built into the loop; compilation and reading excluded. Single precision, single thread, fixed seed. Kept quirk: the mtry variables are drawn with replacement (ip(kv) is set to 100 but tested against 1); randomForest 3.3-2 has it too. Version: the driver reports RFR-2002 only if line 1 of RFR.f reads 'Last change: LB 13 Mar 2002'.",
+      "mac": {
+        "status": "ok",
+        "notes": "Same RFR.f, sha256 checked (stat.berkeley.edu did not resolve from the Mac: setup-mac.sh falls back to the Wayback Machine copy). bench_rfr.R compiles it at each run with Homebrew gfortran 15.2.0 -O2 (TL_GFORTRAN, set by run). On arm64 gfortran fuses a*b+c into FMA instructions, which baseline x86-64 has not, so the random stream and the trees differ from Linux's in the last bits. Driver fix, both platforms: RFR.f never initializes ypred, the running mean of the test predictions; gfortran keeps it on the stack, and here stack garbage made 7 of 2000 predictions NaN at n=1e5 (finite garbage drops out at the first tree, so Linux results are unaffected; n=1e4 results identical). The generated source now zeroes it before the timer. Peak RSS: 0.08 GB at n=1e4, 0.16 GB at 1e5, about 1-1.5 GB at 1e6: fits."
+      }
+    },
+    {
+      "impl": "randomForest",
+      "method": "forest",
+      "version": "1.0",
+      "date": "2002-04-01",
+      "date_source": "CRAN",
+      "stage": 1,
+      "configs": [],
+      "default_config": null,
+      "status": "failed",
+      "notes": "Classification only (Title 'Breiman's random forest classifier', randomForest.default stops with 'response must be factor'). 3.3-2 is the first CRAN release with regression."
+    },
+    {
+      "impl": "randomForest",
+      "method": "forest",
+      "version": "3.3-2",
+      "date": "2002-08-28",
+      "date_source": "CRAN",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
+      "status": "ok",
+      "notes": "First CRAN release with regression. Its regression code (regrf.c + regrfsubm.f, header 'Last change: LB 13 Mar 2002') is a port of RFR.f in double precision with R's RNG. CRAN source + patches/randomForest-3.3-2.patch: a NAMESPACE file (required since R 3.0), code untouched. ntree=W, mtry=33, nodesize=5; bootstrap with replacement of size n is hard-wired; .C(DUP=FALSE) is ignored by current R, so the arguments are copied. Out-of-bag predictions are always computed. Single-threaded.",
+      "mac": {
+        "status": "ok",
+        "notes": "Homebrew R 4.5.1 (aarch64): C with Apple clang 21.0.0, Fortran (regrfsubm.f, rfsub.f) with Homebrew gfortran 15.2.0. CRAN source + the same NAMESPACE patch as on Linux, code untouched, setup-mac.sh. Single-threaded; run hides the user's site library (R_LIBS_SITE). Peak RSS: 0.13 GB at n=1e4 (W=4), 0.51 GB at 1e5 (W=2), about 4-5 GB at 1e6 (plus ~13 MB of stored forest per tree): fits."
+      }
+    },
+    {
+      "impl": "randomForest",
+      "method": "forest",
+      "version": "3.9-6",
+      "date": "2003-04-30",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "randomForest",
+      "method": "forest",
+      "version": "4.0-1",
+      "date": "2003-10-15",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "randomForest",
+      "method": "forest",
+      "version": "4.3-0",
+      "date": "2004-07-08",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "randomForest",
+      "method": "forest",
+      "version": "4.5-1",
+      "date": "2004-12-04",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "randomForest",
+      "method": "forest",
+      "version": "4.5-18",
+      "date": "2006-12-10",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "randomForest",
+      "method": "forest",
+      "version": "4.5-30",
+      "date": "2009-02-26",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "randomForest",
+      "method": "forest",
+      "version": "4.6-1",
+      "date": "2010-12-18",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "randomForest",
+      "method": "forest",
+      "version": "4.6-7",
+      "date": "2012-10-16",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "randomForest",
+      "method": "forest",
+      "version": "4.6-12",
+      "date": "2015-10-07",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "randomForest",
+      "method": "forest",
+      "version": "4.6-14",
+      "date": "2018-03-25",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "randomForest",
+      "method": "forest",
+      "version": "4.7-1",
+      "date": "2022-02-03",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "randomForest",
+      "method": "forest",
+      "version": "4.7-1.2",
+      "date": "2024-09-22",
+      "date_source": "CRAN",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
+      "status": "ok",
+      "notes": "CRAN source, unpatched. ntree=W, mtry=33, nodesize=5, replace=TRUE, sampsize=n, importance=FALSE, proximity=FALSE, keep.forest=TRUE; out-of-bag predictions always computed. Single-threaded."
+    },
+    {
+      "impl": "ranger",
+      "method": "forest",
+      "version": "0.2.7",
+      "date": "2015-07-29",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "ranger",
+      "method": "forest",
+      "version": "0.3.0",
+      "date": "2015-11-10",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "ranger",
+      "method": "forest",
+      "version": "0.4.0",
+      "date": "2016-04-07",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "ranger",
+      "method": "forest",
+      "version": "0.6.0",
+      "date": "2016-10-07",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "ranger",
+      "method": "forest",
+      "version": "0.8.0",
+      "date": "2017-06-20",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "ranger",
+      "method": "forest",
+      "version": "0.10.0",
+      "date": "2018-05-29",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "ranger",
+      "method": "forest",
+      "version": "0.12.0",
+      "date": "2020-01-09",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "ranger",
+      "method": "forest",
+      "version": "0.13.1",
+      "date": "2021-07-14",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "ranger",
+      "method": "forest",
+      "version": "0.14.1",
+      "date": "2022-06-18",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "ranger",
+      "method": "forest",
+      "version": "0.16.0",
+      "date": "2023-11-12",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "ranger",
+      "method": "forest",
+      "version": "0.17.0",
+      "date": "2024-11-08",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "ranger",
+      "method": "forest",
+      "version": "0.18.0",
+      "date": "2026-01-16",
+      "date_source": "CRAN",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
+      "status": "ok",
+      "notes": "CRAN source, unpatched; current Rcpp and RcppEigen from CRAN in the same library. x/y matrix interface, num.trees=W, mtry=33, min.node.size=5 (nodes with <= 5 cases are not split, as randomForest's nodesize), min.bucket default 1, replace=TRUE, sample.fraction=1, importance='none', oob.error=FALSE, num.threads from --threads."
+    }
+  ]
+}

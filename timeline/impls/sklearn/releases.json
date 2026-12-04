@@ -1,0 +1,572 @@
+{
+  "family": "sklearn",
+  "work_unit": "tree",
+  "work_min": 1,
+  "work_max": 400,
+  "releases": [
+    {
+      "impl": "sklearn-gbr",
+      "method": "boosting",
+      "version": "0.11",
+      "date": "2012-05-08",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "exact",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "exact",
+      "status": "ok",
+      "notes": "Period conda build from the archived Anaconda 'free' channel (scikit-learn 0.11 np17py27_ce0, Python 2.7.13, numpy 1.7.1 with ATLAS, scipy 0.13.2), micromamba. 0.11 has no max_features (always all features) and calls the learning rate learn_rate, loss 'ls'. Presorts X once per fit (fixed cost). Single-threaded."
+    },
+    {
+      "impl": "sklearn-gbr",
+      "method": "boosting",
+      "version": "0.12",
+      "date": "2012-09-04",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-gbr",
+      "method": "boosting",
+      "version": "0.13",
+      "date": "2013-01-21",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-gbr",
+      "method": "boosting",
+      "version": "0.14",
+      "date": "2013-08-09",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-gbr",
+      "method": "boosting",
+      "version": "0.15.0",
+      "date": "2014-07-15",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-gbr",
+      "method": "boosting",
+      "version": "0.16.0",
+      "date": "2015-03-27",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-gbr",
+      "method": "boosting",
+      "version": "0.18",
+      "date": "2016-09-28",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-gbr",
+      "method": "boosting",
+      "version": "0.19.0",
+      "date": "2017-08-11",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-gbr",
+      "method": "boosting",
+      "version": "0.20.0",
+      "date": "2018-09-26",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-gbr",
+      "method": "boosting",
+      "version": "0.21.0",
+      "date": "2019-05-10",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-gbr",
+      "method": "boosting",
+      "version": "0.22",
+      "date": "2019-12-03",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-gbr",
+      "method": "boosting",
+      "version": "0.24.0",
+      "date": "2020-12-22",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-gbr",
+      "method": "boosting",
+      "version": "1.0",
+      "date": "2021-09-24",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-gbr",
+      "method": "boosting",
+      "version": "1.2.0",
+      "date": "2022-12-08",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-gbr",
+      "method": "boosting",
+      "version": "1.4.0",
+      "date": "2024-01-18",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-gbr",
+      "method": "boosting",
+      "version": "1.6.0",
+      "date": "2024-12-09",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-gbr",
+      "method": "boosting",
+      "version": "1.8.0",
+      "date": "2025-12-10",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-gbr",
+      "method": "boosting",
+      "version": "1.9.0",
+      "date": "2026-06-02",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "exact",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "exact",
+      "status": "ok",
+      "notes": "uv venv, Python 3.13, pip wheel, numpy 2.4.6, scipy 1.17.1 (--exclude-newer 2026-06-03). loss='squared_error', max_features=None, criterion left at its default 'friedman_mse'. Single-threaded."
+    },
+    {
+      "impl": "sklearn-hgb",
+      "method": "boosting",
+      "version": "0.21.0",
+      "date": "2019-05-10",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-hgb",
+      "method": "boosting",
+      "version": "0.22",
+      "date": "2019-12-03",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-hgb",
+      "method": "boosting",
+      "version": "0.24.0",
+      "date": "2020-12-22",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-hgb",
+      "method": "boosting",
+      "version": "1.0",
+      "date": "2021-09-24",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-hgb",
+      "method": "boosting",
+      "version": "1.2.0",
+      "date": "2022-12-08",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-hgb",
+      "method": "boosting",
+      "version": "1.4.0",
+      "date": "2024-01-18",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-hgb",
+      "method": "boosting",
+      "version": "1.6.0",
+      "date": "2024-12-09",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-hgb",
+      "method": "boosting",
+      "version": "1.8.0",
+      "date": "2025-12-10",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-hgb",
+      "method": "boosting",
+      "version": "1.9.0",
+      "date": "2026-06-02",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "ok",
+      "notes": "Same environment as sklearn-gbr 1.9.0. max_iter=W, max_depth=6 (sklearn counts edges, so 6 levels of splits), max_leaf_nodes=64, max_bins=255, early_stopping=False. OpenMP threads from OMP_NUM_THREADS, which the driver also sets to --threads.",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh, PyPI macosx arm64 wheel in a uv venv (Python 3.13), --exclude-newer 2026-06-03, giving the same numpy 2.4.6 and scipy 1.17.1 as on Linux; the wheel bundles its own LLVM libomp. Only sklearn-hgb is marked for macOS (sklearn-gbr and sklearn-rf share the env but were not tested). Threads: OMP_NUM_THREADS=T; n=1e5, 40 iterations: 3.9 s at 1 thread, 1.8 s at 6. Peak RSS summed over the process tree (W=10): 205 MB at n=1e4, 369 MB at n=1e5: about 2 GB expected at n=1e6."
+      }
+    },
+    {
+      "impl": "sklearn-rf",
+      "method": "forest",
+      "version": "0.10",
+      "date": "2012-01-11",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-rf",
+      "method": "forest",
+      "version": "0.12",
+      "date": "2012-09-04",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-rf",
+      "method": "forest",
+      "version": "0.13",
+      "date": "2013-01-21",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-rf",
+      "method": "forest",
+      "version": "0.14",
+      "date": "2013-08-09",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-rf",
+      "method": "forest",
+      "version": "0.15.0",
+      "date": "2014-07-15",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-rf",
+      "method": "forest",
+      "version": "0.16.0",
+      "date": "2015-03-27",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-rf",
+      "method": "forest",
+      "version": "0.18",
+      "date": "2016-09-28",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-rf",
+      "method": "forest",
+      "version": "0.19.0",
+      "date": "2017-08-11",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-rf",
+      "method": "forest",
+      "version": "0.20.0",
+      "date": "2018-09-26",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-rf",
+      "method": "forest",
+      "version": "0.21.0",
+      "date": "2019-05-10",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-rf",
+      "method": "forest",
+      "version": "0.22",
+      "date": "2019-12-03",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-rf",
+      "method": "forest",
+      "version": "0.24.0",
+      "date": "2020-12-22",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-rf",
+      "method": "forest",
+      "version": "1.0",
+      "date": "2021-09-24",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-rf",
+      "method": "forest",
+      "version": "1.2.0",
+      "date": "2022-12-08",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-rf",
+      "method": "forest",
+      "version": "1.4.0",
+      "date": "2024-01-18",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-rf",
+      "method": "forest",
+      "version": "1.6.0",
+      "date": "2024-12-09",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-rf",
+      "method": "forest",
+      "version": "1.8.0",
+      "date": "2025-12-10",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "sklearn-rf",
+      "method": "forest",
+      "version": "1.9.0",
+      "date": "2026-06-02",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "exact",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "exact",
+      "status": "ok",
+      "notes": "Same environment as sklearn-gbr 1.9.0. max_features=33, min_samples_split=6, min_samples_leaf=1, max_depth=None, bootstrap=True (max_samples=None, i.e. n), n_jobs=--threads."
+    }
+  ]
+}

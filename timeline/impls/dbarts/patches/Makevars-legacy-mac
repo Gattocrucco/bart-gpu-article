@@ -1,0 +1,7 @@
+# R_MAKEVARS_USER for old releases built with Homebrew's R 4.5 on macOS (build
+# flags only): Makevars-legacy, plus
+# - R_interface.cpp includes <set> after Rinternals.h, whose `length` macro
+#   then mangles a member function of libc++'s <__locale> (libstdc++ has no
+#   such member): include <locale> before anything else.
+CFLAGS += -Wno-error=format-security -DDONT_USE_FC_LEN_T
+CXXFLAGS += -Wno-error=format-security -DDONT_USE_FC_LEN_T -include locale

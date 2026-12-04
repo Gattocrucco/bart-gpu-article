@@ -1,0 +1,16 @@
+macOS, on top of gbm-0.6.patch: clang ignores -fpermissive, so the one
+CHAR() (const char * since R 2.6) passed to a char * parameter gets the cast
+that -fpermissive makes implicitly under gcc. gbm_setup only compares the
+string.
+diff -ruN a/gbm/src/gbmentry.cpp b/gbm/src/gbmentry.cpp
+--- a/gbm/src/gbmentry.cpp	2003-02-19 23:23:32
++++ b/gbm/src/gbmentry.cpp	2026-12-03 23:37:29
+@@ -98,7 +98,7 @@
+                    INTEGER(rcCols)[0],
+                    INTEGER(racVarClasses),
+                    INTEGER(ralMonotoneVar),
+-                   CHAR(STRING_ELT(rszFamily,0)),
++                   (char *)CHAR(STRING_ELT(rszFamily,0)),
+                    INTEGER(rcTrees)[0],
+                    INTEGER(rcDepth)[0],
+                    INTEGER(rcMinObsInNode)[0],

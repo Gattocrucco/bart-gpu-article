@@ -40,6 +40,11 @@ fullbench-table = "bart_gpu_article.scripts.fullbench_table:main"
 explore-datasets = "bart_gpu_article.scripts.explore_datasets:main"
 save-datasets = "bart_gpu_article.scripts.save_datasets:main"
 
+[tool.ruff]
+# the timeline drivers run inside the environments of very old releases, down
+# to Python 2.7, so they can't follow the rules for the current Python
+extend-exclude = ["timeline/common", "timeline/impls"]
+
 [tool.ruff.lint]
 ignore = ["F722"]
 

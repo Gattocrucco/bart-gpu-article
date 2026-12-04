@@ -1,0 +1,215 @@
+{
+  "family": "dbarts",
+  "work_unit": "sweep",
+  "work_min": 2,
+  "work_max": 2000,
+  "releases": [
+    {
+      "impl": "dbarts",
+      "method": "bart",
+      "version": "0.8-3",
+      "date": "2014-07-14",
+      "date_source": "CRAN",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
+      "status": "ok",
+      "notes": "R 4.6.2 (CRAN build for Ubuntu 24.04), gcc 13. CRAN source tarball. Build: patches/Makevars-legacy (-Wno-error=format-security, -DDONT_USE_FC_LEN_T for the old BLAS prototypes) and patches/dbarts-0.8-3-length1-logic.patch (two R validity checks use && on a vector, an error since R 4.3; the patch takes the first element as older R did). Sampler untouched. bart() with ntree=200, numcut=255 (evenly spaced), nskip=W%/%2, keeptrainfits=FALSE, verbose=FALSE. This release has no nchain/nthread arguments (always one chain, one thread) and does not store trees. Configure enables -DBART_EXACT, the package default. Memory: per tree it keeps an n-vector of fits and a permutation of the n row indices (16 bytes per row per tree); peak RSS 0.16 GB at n=1e4, 0.85-0.90 GB at 1e5, so roughly 8 GB at 1e6.",
+      "mac": {
+        "status": "ok",
+        "notes": "Homebrew R 4.5.1 (aarch64, /opt/homebrew/bin/R), Apple clang 21.0.0 for C/C++; CRAN source tarball, setup-mac.sh. Same validity-check patch as on Linux; patches/Makevars-legacy-mac = the Linux build flags plus `-include locale` for C++ (R_interface.cpp includes <set> after Rinternals.h, whose `length` macro breaks libc++'s <__locale>). Sampler untouched, same driver and settings. R links Homebrew's OpenBLAS 0.3.30, an OpenMP build: run keeps OMP_NUM_THREADS=OPENBLAS_NUM_THREADS=1 as on Linux (plus VECLIB_MAXIMUM_THREADS=1, inert here) and hides the user's site library with R_LIBS_SITE. Peak RSS (/usr/bin/time -l, W=20-40): 0.20 GB at n=1e4, 1.13 GB at 1e5, so about 10-11 GB at 1e6: should fit in 16 GB on an otherwise idle machine, tight."
+      }
+    },
+    {
+      "impl": "dbarts",
+      "method": "bart",
+      "version": "0.8-5",
+      "date": "2014-11-13",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "dbarts",
+      "method": "bart",
+      "version": "0.8-7",
+      "date": "2016-11-02",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "dbarts",
+      "method": "bart",
+      "version": "0.9-1",
+      "date": "2018-03-05",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "dbarts",
+      "method": "bart",
+      "version": "0.9-8",
+      "date": "2018-12-19",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "dbarts",
+      "method": "bart",
+      "version": "0.9-11",
+      "date": "2019-04-20",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": "first CRAN release with the 0.9-9 change: x stored as 16-bit cutpoints, SIMD"
+    },
+    {
+      "impl": "dbarts",
+      "method": "bart",
+      "version": "0.9-13",
+      "date": "2019-09-24",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "dbarts",
+      "method": "bart",
+      "version": "0.9-18",
+      "date": "2020-06-12",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "dbarts",
+      "method": "bart",
+      "version": "0.9-19",
+      "date": "2021-01-05",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "dbarts",
+      "method": "bart",
+      "version": "0.9-22",
+      "date": "2022-03-29",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "dbarts",
+      "method": "bart",
+      "version": "0.9-23",
+      "date": "2023-01-23",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "dbarts",
+      "method": "bart",
+      "version": "0.9-26",
+      "date": "2024-02-04",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "dbarts",
+      "method": "bart",
+      "version": "0.9-28",
+      "date": "2024-05-02",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "dbarts",
+      "method": "bart",
+      "version": "0.9-32",
+      "date": "2025-04-02",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "dbarts",
+      "method": "bart",
+      "version": "0.9-34",
+      "date": "2026-08-21",
+      "date_source": "CRAN",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        },
+        {
+          "name": "threads",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
+      "status": "ok",
+      "notes": "R 4.6.2 (CRAN build for Ubuntu 24.04), gcc 13. CRAN source tarball, unpatched. bart() with ntree=200, numcut=255 (evenly spaced), nskip=W%/%2, nchain=1, nthread=1, keeptrainfits=FALSE, keeptrees=FALSE (default), verbose=FALSE. Memory: per tree it keeps an n-vector of fits and a permutation of the n row indices (16 bytes per row per tree); peak RSS 0.16 GB at n=1e4, 0.85-0.90 GB at 1e5, so roughly 8 GB at 1e6.",
+      "mac": {
+        "status": "ok",
+        "notes": "Homebrew R 4.5.1 (aarch64, /opt/homebrew/bin/R), Apple clang 21.0.0; CRAN source tarball, unpatched, setup-mac.sh. configure takes the ARM NEON code paths (arm_neon.h) where the Linux build has x86 SSE/AVX; the `threads` config uses pthreads as on Linux. Same driver and settings. R links Homebrew's OpenBLAS 0.3.30, an OpenMP build: run keeps OMP_NUM_THREADS=OPENBLAS_NUM_THREADS=1 as on Linux (plus VECLIB_MAXIMUM_THREADS=1, inert here) and hides the user's site library with R_LIBS_SITE. Peak RSS: 0.19 GB at n=1e4, 1.01 GB at 1e5 (both configs), so about 9-10 GB at 1e6: should fit in 16 GB, tight."
+      }
+    }
+  ]
+}

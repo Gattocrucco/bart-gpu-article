@@ -1,0 +1,20 @@
+--- a/R/A_class.R
++++ b/R/A_class.R
+@@ -129,7 +129,7 @@
+            if (nrow(object@x) != numObservations) return("number of rows of 'x' must equal length of 'y'")
+            
+            if (length(object@varTypes) > 0 &&
+-               any(object@varTypes != ORDINAL_VARIABLE && object@varTypes != CATEGORICAL_VARIABLE))
++               any(object@varTypes[1L] != ORDINAL_VARIABLE && object@varTypes[1L] != CATEGORICAL_VARIABLE))
+              return("variable types must all be ordinal or categorical")
+            
+            if (!is.null(object@x.test) && ncol(object@x.test) != ncol(object@x)) return("'x.test' must be null or have number of columns equal to 'x'")
+@@ -139,7 +139,7 @@
+              if (any(object@weights <= 0.0)) return("'weights' must all be positive")
+            }
+            if (!is.null(object@offset) && length(object@offset) != numObservations) return("'offset' must be null or have length equal to that of 'y'")
+-           if (!is.na(object@n.cuts) && length(object@n.cuts) != ncol(object@x)) return("length of 'n.cuts' must equal number of columns in 'x'")
++           if (!is.na(object@n.cuts[1L]) && length(object@n.cuts) != ncol(object@x)) return("length of 'n.cuts' must equal number of columns in 'x'")
+            
+            if (!is.na(object@sigma) && object@sigma <= 0.0) return("'sigma' must be positive")
+          })

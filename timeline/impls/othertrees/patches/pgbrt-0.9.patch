@@ -1,0 +1,44 @@
+diff -ru pGBRT.orig/source/StaticTree.h pGBRT/source/StaticTree.h
+--- pGBRT.orig/source/StaticTree.h	2026-12-03 16:13:11.215853241 +0000
++++ pGBRT/source/StaticTree.h	2026-12-03 16:13:11.224853081 +0000
+@@ -380,7 +380,7 @@
+     printf("%d:%f:%f", node->feature, node->split, learningrate * node->label);
+     
+     // print children
+-    if (node->feature > 0) { // a splitting node
++    if (node->feature >= 0) { // a splitting node (timeline patch: was > 0, which printed nodes split on feature 0 as leaves)
+         printNode(level+1, 2*i, learningrate); // print left child
+         printNode(level+1, 2*i+1, learningrate); // print right child
+     }
+diff -ru pGBRT.orig/source/main.cpp pGBRT/source/main.cpp
+--- pGBRT.orig/source/main.cpp	2026-12-03 16:13:11.216853223 +0000
++++ pGBRT/source/main.cpp	2026-12-03 16:13:11.222853116 +0000
+@@ -48,6 +48,7 @@
+  * MAIN: initialize MPI, read arguments
+  */
+  time_t start;
++ double wstart; // timeline patch: sub-second timer
+ void run(args_t a);
+ 
+ int main(int argc, char* argv[]) {
+@@ -59,6 +60,7 @@
+ 	MPI_Init(&argc, &argv);
+ 	MPI_Comm_size(MPI_COMM_WORLD, &numprocs);
+ 	MPI_Comm_rank(MPI_COMM_WORLD, &myid);
++	wstart = MPI_Wtime();
+ 	
+ 	// parse command line args
+ 	struct args_t a;
+@@ -202,9 +204,9 @@
+  * PRINTTIME: print the elapsed time from the start to the current event
+  */
+ static void printtime(const char* event) {
+-    time_t end;
+-    time(&end);
+-    printf("#time %s %f\n", event, difftime (end,start));
++    // timeline patch: MPI_Wtime instead of time(), which has 1 s resolution
++
++    printf("#time %s %f\n", event, MPI_Wtime() - wstart);
+ }
+ 
+ /*

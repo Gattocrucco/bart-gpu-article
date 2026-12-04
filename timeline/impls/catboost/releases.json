@@ -1,0 +1,227 @@
+{
+  "family": "catboost",
+  "work_unit": "tree",
+  "work_min": 2,
+  "work_max": 400,
+  "releases": [
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "0.1.1.3",
+      "date": "2017-07-18",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI cp27 manylinux1 wheel in a micromamba conda-forge Python 2.7 env. The cp35 Linux wheel of this release is broken (built against a Python 2-style UCS4 ABI: ImportError, undefined symbol PyUnicodeUCS4_Decode; a rebuild was uploaded the same day as file catboost-0.1.1.4-cp35, not used). CPU only. No bootstrap_type option: no subsampling via bagging_temperature=0 (Bayesian bootstrap with all weights 1). No allow_writing_files: training files go to a temporary train_dir, deleted afterwards. No boosting_type option: the only scheme is the original ordered ('Dynamic') boosting. border_count=254 overrides the release default of 32. Fixed cost of several seconds at n=1e4 (quantization), removed by the differencing."
+    },
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "0.2",
+      "date": "2017-09-12",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "0.6.1",
+      "date": "2018-02-01",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu"
+        },
+        {
+          "name": "gpu",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI cp36 wheel in a micromamba conda-forge Python 3.6 env. This is the first PyPI wheel with GPU support (the previous PyPI release, 0.2.5, has 2.7 MB wheels without a GPU module): next to the CPU module it ships catboost/gpu/_catboost.so (CPU + CUDA, PTX for compute_30/50/61 only, JIT-compiled by the driver for sm_86 on first use and then cached in ~/.nv/ComputeCache, a fixed cost), which core.py imports first. It links the CUDA 8.0 runtime, cuBLAS, cuRAND and cuSPARSE dynamically: these come from cudatoolkit 8.0 of Anaconda's archived 'free' channel, installed in the env, and `run` points LD_LIBRARY_PATH at the env. Without them the import silently falls back to the CPU-only module and the gpu config would fail. GPU use verified: the process reserves gpu_ram_part of the GPU memory and nvidia-smi shows ~60-65% utilization during training. boosting_type is the release default 'Dynamic' (ordered) on both CPU and GPU, read from the training options stored in the model file (driver reports it). No bootstrap_type option: bagging_temperature=0. allow_writing_files=False, but on GPU this release still writes time_left.tsv (one line per iteration, inside the timing) into train_dir, which the driver points at a temporary directory. On a Blackwell card (RTX PRO 5000, RTX 5060 Ti): runs, GPU code compiled on the fly once (about a minute)."
+    },
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "0.9",
+      "date": "2018-07-05",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "0.10.2",
+      "date": "2018-09-20",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "0.12.1",
+      "date": "2018-12-30",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "0.15",
+      "date": "2019-05-27",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "0.20",
+      "date": "2019-11-28",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "0.24",
+      "date": "2020-08-05",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "0.26",
+      "date": "2021-06-03",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "1.0.0",
+      "date": "2021-10-01",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "1.1",
+      "date": "2022-09-26",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "1.2",
+      "date": "2023-05-01",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "1.2.5",
+      "date": "2024-04-18",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "1.2.8",
+      "date": "2025-04-13",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "1.2.10",
+      "date": "2026-02-18",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu"
+        },
+        {
+          "name": "gpu",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel (CUDA linked statically) in a uv venv, Python 3.12. bootstrap_type='No' (the defaults would be MVS with subsample 0.8 on CPU, Bayesian on GPU), allow_writing_files=False. The default boosting_type is chosen at fit time (catboost/private/libs/options/defaults_helper.h): 'Plain' if n >= 50000 or iterations < 500, else 'Ordered'. With the family's work_max of 400 every harness run is 'Plain'; raising work_max to 500 or more at n < 50000 would switch some runs to 'Ordered' and break the differencing. The driver reports the effective boosting_type and task_type and prints all effective parameters to stderr. GPU use verified: nvidia-smi shows the reserved memory and ~60-70% utilization during training. CatBoost reserves 95% of the GPU memory by default (gpu_ram_part); the driver lowers it only if TL_CATBOOST_GPU_RAM_PART is set, which was used only for the tests on the shared machine. On a Blackwell card (RTX PRO 5000, RTX 5060 Ti): the wheel has no code for that architecture, the driver compiles it on the fly at first use; setup.sh fills that cache with one eager run, otherwise the first timed runs carry random compile costs.",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro), cpu config: setup-mac.sh, PyPI macosx universal2 wheel in a uv venv (Python 3.12, numpy 2.5.5). Threads: catboost's own thread pool, thread_count=T; n=1e5, 100 trees: 4.9 s at 1 thread, 1.55 s at 6 (4 cores busy). Effective boosting_type Plain, task_type CPU. Peak RSS (W=10): 146 MB at n=1e4, 351 MB at n=1e5: about 2.4 GB expected at n=1e6."
+      }
+    }
+  ]
+}

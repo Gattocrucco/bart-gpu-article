@@ -1,0 +1,219 @@
+{
+  "family": "bart",
+  "work_unit": "sweep",
+  "work_min": 2,
+  "work_max": 2000,
+  "releases": [
+    {
+      "impl": "BART",
+      "method": "bart",
+      "version": "1.0",
+      "date": "2017-04-07",
+      "date_source": "CRAN",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
+      "status": "ok",
+      "notes": "R 4.6.2 (CRAN build for Ubuntu 24.04), gcc 13. CRAN source tarball. configure asks `R CMD config` for CXX1X, unknown to R 4.6, and C++11 is no longer available: patches/BART-1.0-cxx17.patch builds as C++17 (configure + Makevars.in only). Rcpp 1.1.2 binary from the Posit Package Manager snapshot 2026-12-01. wbart() (single chain, not mc.wbart) with ntree=200, numcut=255 (evenly spaced), nskip=W%/%2, nkeeptrain=0, nkeeptreedraws=0, printevery > W (no verbose flag; prints a few lines anyway). Test predictions only for kept draws. Scaling: every tree update makes several passes over all n rows, each walking the tree on the row-major double copy of x; per-sweep time grew ~15-25x from n=1e4 to 1e5 on the box (dbarts ~8-10x in the same paired runs), likely because x (8 MB) fits the 16 MB L3 cache at n=1e4 but not at 1e5. Peak RSS 0.23-0.25 GB at n=1e4, 0.61 GB at 1e5 (mostly the R-side lm() for sigest)."
+    },
+    {
+      "impl": "BART",
+      "method": "bart",
+      "version": "1.3",
+      "date": "2017-09-21",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "BART",
+      "method": "bart",
+      "version": "1.6",
+      "date": "2018-03-20",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "BART",
+      "method": "bart",
+      "version": "2.0",
+      "date": "2018-11-18",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "BART",
+      "method": "bart",
+      "version": "2.4",
+      "date": "2019-04-16",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "BART",
+      "method": "bart",
+      "version": "2.7",
+      "date": "2019-12-05",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "BART",
+      "method": "bart",
+      "version": "2.9",
+      "date": "2021-01-05",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "BART",
+      "method": "bart",
+      "version": "2.9.4",
+      "date": "2023-03-25",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "BART",
+      "method": "bart",
+      "version": "2.9.9",
+      "date": "2024-06-21",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "BART",
+      "method": "bart",
+      "version": "2.9.10",
+      "date": "2026-01-24",
+      "date_source": "CRAN",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
+      "status": "ok",
+      "notes": "R 4.6.2 (CRAN build for Ubuntu 24.04), gcc 13. CRAN source tarball, unpatched; Rcpp 1.1.2 from P3M snapshot 2026-12-01. wbart() as for 1.0 (usequants=FALSE default, so 255 evenly spaced cutpoints; sparse=FALSE default). Scaling: every tree update makes several passes over all n rows, each walking the tree on the row-major double copy of x; per-sweep time grew ~15-25x from n=1e4 to 1e5 on the box (dbarts ~8-10x in the same paired runs), likely because x (8 MB) fits the 16 MB L3 cache at n=1e4 but not at 1e5. Peak RSS 0.23-0.25 GB at n=1e4, 0.61 GB at 1e5 (mostly the R-side lm() for sigest).",
+      "mac": {
+        "status": "ok",
+        "notes": "Homebrew R 4.5.1 (aarch64, /opt/homebrew/bin/R), Apple clang 21.0.0 for C++; CRAN source tarball, unpatched, setup-mac.sh; Rcpp 1.1.2 (the version of the Linux binary) built from source from the P3M snapshot 2026-12-01. configure finds no OpenMP (Homebrew R has no OpenMP flags); wbart() does not use it. Same driver. R links Homebrew's OpenBLAS 0.3.30, an OpenMP build: run keeps OMP_NUM_THREADS=OPENBLAS_NUM_THREADS=1 as on Linux (plus VECLIB_MAXIMUM_THREADS=1, inert here) and hides the user's site library with R_LIBS_SITE. Peak RSS (W=20): 0.27 GB at n=1e4, 0.84 GB at 1e5, about 6-7 GB at 1e6: fits."
+      }
+    },
+    {
+      "impl": "BART3",
+      "method": "bart",
+      "version": "3.0",
+      "date": "2019-10-03",
+      "date_source": "commit 526bd96 of rsparapa/bnptools bumping BART3/DESCRIPTION",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "BART3",
+      "method": "bart",
+      "version": "4.0",
+      "date": "2020-08-28",
+      "date_source": "commit 9041ea9 of rsparapa/bnptools bumping BART3/DESCRIPTION",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "BART3",
+      "method": "bart",
+      "version": "4.4",
+      "date": "2022-02-14",
+      "date_source": "commit d887bec of rsparapa/bnptools bumping BART3/DESCRIPTION",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "BART3",
+      "method": "bart",
+      "version": "5.0",
+      "date": "2024-05-18",
+      "date_source": "commit 17b3d63 of rsparapa/bnptools bumping BART3/DESCRIPTION",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "BART3",
+      "method": "bart",
+      "version": "5.6",
+      "date": "2025-07-22",
+      "date_source": "commit aca74cd of rsparapa/bnptools bumping BART3/DESCRIPTION",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "BART3",
+      "method": "bart",
+      "version": "5.8",
+      "date": "2026-11-14",
+      "date_source": "commit 305da3f of rsparapa/bnptools bumping BART3/DESCRIPTION",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
+      "status": "ok",
+      "notes": "R 4.6.2 (CRAN build for Ubuntu 24.04), gcc 13. Not on CRAN: github.com/rsparapa/bnptools archive of commit 305da3f, subdirectory BART3. At this commit src/init.c registers a routine csbart that no source defines, so the shared object fails to load: patches/BART3-5.8-csbart.patch drops that registration (the table is not even used: it is named R_init_BART, not R_init_BART3). Rcpp 1.1.2 from P3M. wbart() as for BART (gbart cannot skip storing the ndpost x n training draws). Scaling: every tree update makes several passes over all n rows, each walking the tree on the row-major double copy of x; per-sweep time grew ~15-25x from n=1e4 to 1e5 on the box (dbarts ~8-10x in the same paired runs), likely because x (8 MB) fits the 16 MB L3 cache at n=1e4 but not at 1e5. Peak RSS 0.23-0.25 GB at n=1e4, 0.61 GB at 1e5 (mostly the R-side lm() for sigest)."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# usage: run <impl> <version> <config> --data DIR --work W --threads T
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+impl=$1 version=$2 config=$3
+shift 3
+export TL_COMMON="${TL_COMMON:-$here/../../common}"
+
+case $impl in
+    xbart) driver=bench_xbart.py ;;
+    stochtree) driver=bench_stochtree.py ;;
+    *) echo "unknown impl $impl" >&2; exit 2 ;;
+esac
+
+python="$here/envs/$impl-$version/bin/python"
+# without the environment of that release, fall back to whatever python is on
+# PATH: only useful to try the harness on a machine that has not been set up
+[ -x "$python" ] || python=python
+
+exec "$python" "$here/$driver" --impl "$impl" --version "$version" --config "$config" "$@"

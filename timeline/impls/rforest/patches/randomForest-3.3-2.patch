@@ -1,0 +1,10 @@
+diff -ruN -x '*.o' -x '*.so' a/randomForest/NAMESPACE b/randomForest/NAMESPACE
+--- a/randomForest/NAMESPACE	1970-01-01 00:00:00.000000000 +0000
++++ b/randomForest/NAMESPACE	2026-12-03 16:12:07.469988960 +0000
+@@ -0,0 +1,6 @@
++useDynLib(randomForest)
++exportPattern("^[^\\.]")
++S3method(predict, randomForest)
++S3method(print, randomForest)
++S3method(randomForest, default)
++S3method(randomForest, formula)

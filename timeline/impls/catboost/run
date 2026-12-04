@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# usage: run <impl> <version> <config> --data DIR --work W --threads T
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+impl=$1 version=$2 config=$3
+shift 3
+export TL_COMMON="${TL_COMMON:-$here/../../common}"
+
+env="$here/envs/$impl-$version"
+python="$env/bin/python"
+# without the environment of that release, fall back to whatever python is on
+# PATH: only useful to try the harness on a machine that has not been set up
+[ -x "$python" ] || python=python
+
+# the wheels link CUDA statically, except 0.6.1 whose GPU module needs the
+# CUDA 8.0 runtime libraries installed in its environment: never let the
+# CUDA of the machine shadow them
+if [ -e "$env/lib/libcudart.so.8.0" ]; then
+    export LD_LIBRARY_PATH="$env/lib"
+else
+    unset LD_LIBRARY_PATH
+fi
+
+exec "$python" "$here/bench.py" --impl "$impl" --version "$version" --config "$config" "$@"

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# usage: run <impl> <version> <config> --data DIR --work W --threads T
+# impl is sklearn-gbr, sklearn-hgb or sklearn-rf: all three share the
+# environment of their scikit-learn release, envs/sklearn-<version>.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+impl=$1 version=$2 config=$3
+shift 3
+export TL_COMMON="${TL_COMMON:-$here/../../common}"
+
+python="$here/envs/sklearn-$version/bin/python"
+# without the environment of that release, fall back to whatever python is on
+# PATH: only useful to try the harness on a machine that has not been set up
+[ -x "$python" ] || python=python
+
+# the 2012-era conda environment must not see user site-packages or PYTHONPATH
+exec "$python" -s -E "$here/bench.py" --impl "$impl" --version "$version" --config "$config" "$@"

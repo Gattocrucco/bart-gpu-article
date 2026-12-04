@@ -1,0 +1,88 @@
+{
+  "family": "othertrees",
+  "work_unit": "tree",
+  "work_min": 2,
+  "work_max": 400,
+  "releases": [
+    {
+      "impl": "pgbrt",
+      "method": "boosting",
+      "version": "0.9",
+      "date": "2011-08-01",
+      "date_source": "'Version 0.9, August 2011' in its readme (day unknown)",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "exact",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "exact",
+      "status": "ok",
+      "notes": "https://github.com/wycg1984/pGBRT mirror (single commit e0cb30f, readme 'Version 0.9, August 2011'), built with mpicxx (Open MPI 4.1.6, gcc 13, the Makefile's -O3 -ftree-vectorize), run as `mpirun --bind-to none --use-hwthread-cpus -np T`: one MPI process per thread, features split across processes. Exact greedy splits on presorted features, squared loss, no regularization, no minimum node size. DEPTH=7 because pGBRT builds DEPTH-1 levels of splits (trees have up to 64 leaves, checked). Two patches (patches/pgbrt-0.9.patch), neither in the algorithm: the timer uses MPI_Wtime instead of time(), and the tree printer no longer prints nodes split on feature 0 as leaves. fit_s is pGBRT's own timer from the end of initialization (parsing the SVMlight file and presorting) to the end of training; the text file is written by the driver. The test RMSE comes from the printed trees, parsed by the driver. Always computes the training RMSE every 10 trees (O(n), cannot be disabled). Version: the binary has none; setup.sh writes envs/pgbrt-0.9/VERSION from the readme of the built source.",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh. Same source and patch, built with Homebrew's Open MPI 5.0.7 mpicxx (Apple clang 21, the Makefile's -O3 -ftree-vectorize). Driver changes, macOS only: mpirun without --allow-run-as-root and --use-hwthread-cpus (-np 6 fits in the 8 cores), and PMIX_MCA_pif_base_retain_loopback=1 PMIX_MCA_ptl_tcp_if_include=lo0, because this Mac's firewall blocks incoming connections and PMIx otherwise listens on the LAN address, so MPI_Init fails (every MPI program, not just pGBRT). Also, for both systems, -t now comes before the operands: macOS getopt stops at the first operand ('Too many arguments'). Processes: T, as on Linux. Scaling at n=1e5, 50 trees (machine shared with another build): 11.7 s at -np 1, 6.0 at 2, 3.5 at 4, 5.0 at 6; with 6 busy-polling ranks some land on the efficiency cores or contend with other load, so re-check -np 6 vs 4 on the idle machine. Peak RSS summed over the process tree (W=10, 6 processes): 172 MB at n=1e4, 511 MB at n=1e5: about 4 GB expected at n=1e6, plus a ~2 GB SVMlight file in TMPDIR."
+      }
+    },
+    {
+      "impl": "ydf",
+      "method": "boosting",
+      "version": "0.17.0",
+      "date": "2026-11-02",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "exact",
+          "device": "cpu"
+        },
+        {
+          "name": "hist",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "exact",
+      "status": "ok",
+      "notes": "GradientBoostedTreesLearner, uv venv Python 3.13, pip wheel (--exclude-newer 2026-11-03). max_depth=7: YDF counts levels of nodes (max_depth=1 is a lone root), so 7 means 6 levels of splits. shrinkage=0.1, subsample=1.0, all features, validation_ratio=0, early_stopping=NONE, num_threads=T; growing_strategy LOCAL (depth-wise) and min_examples=5 left at their defaults. exact = default numerical splits on presorted raw values; hist = discretize_numerical_columns=True with 255 bins. Data passed as a dict of numpy columns."
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.46.0.12",
+      "date": "2026-08-12",
+      "date_source": "PyPI upload (sdist)",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "ok",
+      "notes": "H2OGradientBoostingEstimator. Substitute for 3.48.0.1 (2026-11-27), whose JVM refuses to start without a commercial license key ('H2O LICENSE ERROR'); 3.46.0.12 is the latest release that runs as open source. uv venv Python 3.13, the PyPI sdist bundles h2o.jar, system OpenJDK 21. The driver starts a fresh local JVM with -nthreads T (never attaches to a running one), imports the data through a Parquet file and times model.train() only. ntrees=W, max_depth=6 (H2O counts levels of splits: checked 6 and at most 64 leaves in the model summary), learn_rate=0.1, sample_rate, col_sample_rate and col_sample_rate_per_tree 1, nbins=nbins_top_level=255 (default 20 and 1024; H2O's histograms are adaptive per node), stopping_rounds=0, score_tree_interval=W so that it scores once at the end. Distribution gaussian; min_rows=10 and the rest at their defaults. JVM heap cap 16 GB (TL_H2O_MEM_GB)."
+    },
+    {
+      "impl": "thundergbm",
+      "method": "boosting",
+      "version": "0.3.17",
+      "date": "2022-09-13",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "gpu_hist",
+          "device": "gpu"
+        },
+        {
+          "name": "gpu_exact",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "gpu_hist",
+      "status": "ok",
+      "notes": "TGBMRegressor, uv venv Python 3.10 (--exclude-newer 2022-09-14: scikit-learn 1.1.2, numpy 1.23.3). The py3-none-any wheel bundles libthundergbm.so built for CUDA 11: it needs libcusparse.so.11, taken from the nvidia-cusparse-cu11 wheel through LD_LIBRARY_PATH in `run`, and it contains only sm_52 cubins plus PTX, which the driver JIT-compiles for sm_86 on first use (~40 s with one thread); `run` points CUDA_CACHE_PATH to a private cache that setup.sh fills. Runs on the GPU (seen in nvidia-smi; the package has no CPU path). gpu_hist = tree_method 'hist' (what the default 'auto' picks for p=100), gpu_exact = 'exact'. depth=6 (levels of splits), learning_rate=0.1 (default 1), max_num_bin=255, no column sampling, no bagging; lambda=1, gamma=1, min_child_weight=1 left at their defaults. Dense X goes through scipy CSR as the wrapper requires (inside fit_s). The package has no __version__: version is that of the installed distribution (importlib.metadata). On a Blackwell card (RTX PRO 5000, RTX 5060 Ti): runs; the one-time compile of its GPU code takes about 8 minutes there, done by setup.sh."
+    }
+  ]
+}

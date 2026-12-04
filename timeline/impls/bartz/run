@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# usage: run <impl> <version> <config> --data DIR --work W --threads T
+# configs `cpu` and `gpu`: one environment per release serves both, the jax
+# platform is chosen here. CPU threads: jax sizes its pool on the cpus the
+# process is pinned to, there is no other setting.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+impl=$1 version=$2 config=$3
+shift 3
+export TL_COMMON="${TL_COMMON:-$here/../../common}"
+
+case "$config" in
+cpu)
+    export JAX_PLATFORMS=cpu
+    ;;
+gpu)
+    # cuda first is the default device; cpu is needed too, for the host
+    # callbacks some releases use (e.g. jax.pure_callback in gbart's setup)
+    export JAX_PLATFORMS=cuda,cpu
+    # as in the article's benchmarks: let the memory pool grow as needed up to
+    # 95% of the gpu, instead of grabbing 75% upfront; it does not change speed
+    export XLA_PYTHON_CLIENT_PREALLOCATE=false
+    export XLA_PYTHON_CLIENT_MEM_FRACTION=0.95
+    ;;
+*)
+    echo "unknown config $config" >&2
+    exit 2
+    ;;
+esac
+
+# the box's LD_LIBRARY_PATH holds the system CUDA 13, which could shadow the
+# CUDA libraries of the jax wheels; the driver's libcuda is found via ldconfig
+unset LD_LIBRARY_PATH
+
+python="$here/envs/$impl-$version/bin/python"
+# without the environment of that release, fall back to whatever python is on
+# PATH: only useful to try the harness on a machine that has not been set up
+[ -x "$python" ] || python=python
+
+exec "$python" "$here/bench.py" --impl "$impl" --version "$version" --config "$config" "$@"

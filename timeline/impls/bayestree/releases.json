@@ -1,0 +1,118 @@
+{
+  "family": "bayestree",
+  "work_unit": "sweep",
+  "work_min": 2,
+  "work_max": 2000,
+  "releases": [
+    {
+      "impl": "BayesTree",
+      "method": "bart",
+      "version": "0.1-0",
+      "date": "2006-01-05",
+      "date_source": "CRAN",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
+      "status": "ok",
+      "notes": "R 4.6.2 (CRAN build for Ubuntu 24.04), gcc 13. CRAN source tarball (the first BART release), builds and runs unpatched. bart(): ntree=200, numcut=255 (evenly spaced over the range of each x), prior power=2 base=0.95 hardcoded, k=2. bart() allocates n doubles per stored draw for training fits even with keeptrainfits=FALSE, burn-in included, so the driver thins with keepevery = the largest divisor of W leaving >= min(W, 20) stored draws, about half of them burn-in (see bench.R). The test-set fits are computed at every iteration, burn-in included (2000 x 200 trees per sweep). No verbose flag: prints a fixed summary, printevery > W. The inner loop calls R's BLAS (dcopy/daxpy): run sets OPENBLAS_NUM_THREADS=1. Memory: every node of every tree keeps a linked list of its observations (48 bytes per row per tree level): peak RSS 0.36 GB at n=1e4, 2.5-3.0 GB at n=1e5 (growing with W as trees deepen), so roughly 25-30 GB at n=1e6, at the edge of the box's 35 GB.",
+      "mac": {
+        "status": "ok",
+        "notes": "Homebrew R 4.5.1 (aarch64, /opt/homebrew/bin/R), Apple clang 21.0.0 for C++; CRAN source tarball, sources untouched; patches/Makevars-mac pre-includes <cmath>, <cstdlib>, ... because the sources include R.h inside extern \"C\" {}, which libc++ (unlike libstdc++) rejects. The inner loop's dcopy/daxpy/ddot resolve to OpenBLAS: R links Homebrew's OpenBLAS 0.3.30, an OpenMP build: run keeps OMP_NUM_THREADS=OPENBLAS_NUM_THREADS=1 as on Linux (plus VECLIB_MAXIMUM_THREADS=1, inert here) and hides the user's site library with R_LIBS_SITE. Checked: the driver runs 1 thread, 6 without the override. Peak RSS at W=40: 0.34 GB at n=1e4, 2.2 GB (2.3 GB footprint) at 1e5, growing with W, so 22-30 GB at 1e6: does not fit in 16 GB, time at 1e5 only."
+      }
+    },
+    {
+      "impl": "BayesTree",
+      "method": "bart",
+      "version": "0.2-0",
+      "date": "2006-10-17",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "BayesTree",
+      "method": "bart",
+      "version": "0.3-1",
+      "date": "2009-05-24",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "BayesTree",
+      "method": "bart",
+      "version": "0.3-1.1",
+      "date": "2010-05-07",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "BayesTree",
+      "method": "bart",
+      "version": "0.3-1.2",
+      "date": "2014-11-03",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "BayesTree",
+      "method": "bart",
+      "version": "0.3-1.3",
+      "date": "2016-02-23",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "BayesTree",
+      "method": "bart",
+      "version": "0.3-1.4",
+      "date": "2016-07-06",
+      "date_source": "CRAN",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "BayesTree",
+      "method": "bart",
+      "version": "0.3-1.5",
+      "date": "2024-01-30",
+      "date_source": "CRAN",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
+      "status": "ok",
+      "notes": "R 4.6.2 (CRAN build for Ubuntu 24.04), gcc 13. CRAN source tarball, unpatched. Same driver as 0.1-0 (keepevery thinning, test fits every iteration), plus verbose=FALSE, usequants=FALSE (default: numcut=255 evenly spaced). run sets OPENBLAS_NUM_THREADS=1 (BLAS calls in the inner loop). Memory: every node of every tree keeps a linked list of its observations (48 bytes per row per tree level): peak RSS 0.36 GB at n=1e4, 2.5-3.0 GB at n=1e5 (growing with W as trees deepen), so roughly 25-30 GB at n=1e6, at the edge of the box's 35 GB."
+    }
+  ]
+}
