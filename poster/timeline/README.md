@@ -135,7 +135,11 @@ load them and print the result line.
 Each family is a directory `impls/<family>/` with:
 
 - `run`: executable, `run <impl> <version> <config> --data DIR --work W --threads T`.
-  It selects the environment of that release and executes the driver.
+  It selects the environment of that release and executes the driver, and
+  fails if that environment is missing. `TL_FALLBACK=1` makes those of the
+  Python packages, of gbm and of rforest run whatever is installed instead,
+  only to try the harness on a machine that has not been set up: the timing is
+  then of another release.
 - `releases.json`: which releases exist and their state (schema below).
 - `setup.sh`: the commands that build the environments on Linux. Those of the
   GPU families (bartz, xgboost, catboost, lightgbm, othertrees) take the
@@ -275,7 +279,10 @@ the larger ones. Driver stderr goes to `poster/timeline/logs/`.
 uv run python poster/timeline/plot.py    # the figure, at the largest n
 ```
 
-The figures go to `poster/timeline/plots/`, which is not in git.
+The figures go to `poster/timeline/plots/`, which is not in git. `plot.py`
+stops with an error if a timing has `version_ok` false, i.e., its driver
+reported another version than the release it is filed under: time it again
+with `--redo`.
 
 ## Trend model
 

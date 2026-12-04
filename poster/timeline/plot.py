@@ -93,11 +93,15 @@ def load_points(
 
     A release that was not timed at the requested `n` (it hit the timeout at a
     smaller one) is extrapolated linearly in `n` from the sizes it has.
+
+    Raises `ValueError` if a timing is not of the release it is filed under,
+    i.e., its driver reported another version.
     """
-    # the last record of each (unit, dataset) wins, so that reruns replace
-    # several files are the parts of one benchmark timed on different machines
-    # (say the cpu configs on one and the gpu ones on another), so they should
-    # not time the same units: where they do, the later file wins
+    # the last record of each (unit, dataset) wins, so that reruns replace the
+    # earlier timings. Several files are the parts of one benchmark timed on
+    # different machines (say the cpu configs on one and the gpu ones on
+    # another), so they should not time the same units: where they do, the
+    # later file wins
     paths = [path] if isinstance(path, Path) else path
     records = {}
     for line in (line for path in paths for line in path.read_text().splitlines()):
@@ -106,6 +110,20 @@ def load_points(
         # release gets, the test error can still sit above the sd of y
         if record["status"] == "ok":
             records[record["key"], record["n"]] = record
+    # the version check is a filter instead, and a loud one: such a timing is
+    # of whatever else the driver loaded, and dropping it would leave the
+    # release out of the figure without a word
+    wrong = [
+        f"{key} at n={size}: the driver reported {record.get('version_reported')}"
+        for (key, size), record in sorted(records.items())
+        if record.get("version_ok") is not True
+    ]
+    if wrong:
+        msg = (
+            "timings that are not of the release they are filed under; time them "
+            "again with `harness.py --redo --only ...`:\n  " + "\n  ".join(wrong)
+        )
+        raise ValueError(msg)
     if n is None:
         n = max(size for _, size in records)
 
