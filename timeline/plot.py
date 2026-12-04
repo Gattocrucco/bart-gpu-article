@@ -15,9 +15,11 @@ Run in the repo environment: `uv run python timeline/plot.py`.
 
 import json
 import math
+import random
 from argparse import ArgumentDefaultsHelpFormatter, ArgumentParser
 from collections import defaultdict
 from datetime import date
+from itertools import pairwise
 from pathlib import Path
 from typing import NamedTuple
 
@@ -25,13 +27,12 @@ from matplotlib import patheffects
 from matplotlib import pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
+from matplotlib.transforms import Bbox
 
 ROOT = Path(__file__).resolve().parent
 
-# light-mode values of the validated two-series palette and of the chart inks
-COLORS = {"bart": "#257de0", "other": "#f47230"}
+COLORS = {"bart": "#ff0000", "other": "#000000"}
 GROUP_NAMES = {"bart": "BART", "other": "boosting and random forests"}
-WORK_NAMES = {"bart": "{} MCMC iterations", "other": "200 trees"}
 # What makes one fit for the BART samplers that are not plain MCMC from an
 # empty ensemble: sweeps of each config, from the package's own defaults.
 # XBART grows the trees from the root at each sweep and needs few of them
@@ -41,8 +42,9 @@ RECIPES = {
     "xbart": {"gfr": 40},
     "stochtree": {"gfr": 5, "mcmc": 100},
 }
-INK = "#191919"
-INK_SECONDARY = "#666666"
+# all text is in the default black; this gray is for the marks that stand for
+# both groups, in the legend
+NEUTRAL = "#666666"
 GRID = "#e7e7e7"
 AXIS = "#c2c2c2"
 SURFACE = "#ffffff"
@@ -74,9 +76,8 @@ def decimal_year(iso: str) -> float:
 
 def format_seconds(seconds: float, _pos=None) -> str:
     """Format a duration with the unit that keeps the number readable."""
-    if seconds >= 2 * 86400:
-        return f"{seconds / 86400:.3g} d"
-    for scale, unit in ((3600, "h"), (60, "min"), (1, "s"), (1e-3, "ms"), (1e-6, "μs")):
+    units = ((86400, "d"), (3600, "h"), (60, "m"), (1, "s"), (1e-3, "ms"), (1e-6, "μs"))
+    for scale, unit in units:
         if seconds >= scale:
             return f"{seconds / scale:.3g} {unit}"
     return f"{seconds:.1g} s"
@@ -198,61 +199,147 @@ def frontier(points: list[Point]) -> list[Point]:
     return out
 
 
-def place_labels(
-    fig, ax, labels: list[tuple[Point, str]], obstacles: list, **style
-) -> None:
-    """Put each release label next to its point, where it overlaps the least.
+def corners(front: list[Point], end: float) -> list[tuple[float, float]]:
+    """The vertices of the line of a frontier, a step function, up to a date."""
+    out = [(front[0].year, front[0].time_s)]
+    for point in front[1:]:
+        out += [(point.year, out[-1][1]), (point.year, point.time_s)]
+    out.append((end, front[-1].time_s))
+    return out
 
-    Greedy: for each label in turn, try a few positions around the point and
-    keep the one that overlaps the fewest labels already placed, other points
-    and `obstacles` (artists, e.g. the legend).
+
+def level(front: list[Point], year: float) -> float:
+    """The frontier at a date; before its first point, the level of that point."""
+    past = [point for point in front if point.year <= year]
+    return (past[-1] if past else front[0]).time_s
+
+
+def place_labels(
+    fig,
+    ax,
+    labels: list[tuple[Point, str]],
+    fronts: dict[str, list[Point]],
+    points: list[Point],
+    end: float,
+    obstacles: list,
+    **style,
+) -> None:
+    """Put each release label next to its point, away from the other frontier.
+
+    A label goes above its point if the frontier of the other group is below
+    the point at that date, and below it otherwise, so that no label sits
+    between the two frontiers when it can sit outside. On that side it has a
+    few candidate positions, each with a cost: for being far from the point,
+    for leaving the axes, for covering a frontier line (drawn up to the year
+    `end`), a point, or one of `obstacles` (artists, e.g. the legend). Two
+    labels cost each other for overlapping, and for standing in the opposite
+    order of their points: side by side, or, for two labels on the same side of
+    the same frontier, one over the other with the later one on top.
     """
     renderer = fig.canvas.get_renderer()
-    taken = [artist.get_window_extent(renderer) for artist in obstacles]
-    anchors = [
-        ax.transData.transform((point.year, point.time_s)) for point, _ in labels
-    ]
+    to_display = ax.transData.transform
     frame = ax.get_window_extent(renderer)
-    positions = [
-        (
-            dx,
-            dy,
-            "left" if dx > 0 else "right" if dx < 0 else "center",
-            "bottom" if dy > 0 else "top",
-        )
-        for dy in (6, -6, 17, -17, 28, -28)
-        for dx in (6, -6, 0)
+    fixed = [artist.get_window_extent(renderer) for artist in obstacles]
+    pt = fig.dpi / 72  # pixels per point
+    markers = [
+        Bbox.from_bounds(*to_display((point.year, point.time_s)), 0, 0).padded(4 * pt)
+        for point in points
     ]
-    for point, label in sorted(labels, key=lambda item: item[0].year):
-        best = None
-        for dx, dy, ha, va in positions:
-            text = ax.annotate(
-                label,
-                (point.year, point.time_s),
-                xytext=(dx, dy),
-                textcoords="offset points",
-                ha=ha,
-                va=va,
-                **style,
-            )
-            box = text.get_window_extent(renderer).expanded(1.03, 1.15)
-            cost = (
-                10 * sum(box.overlaps(other) for other in taken)
-                + 4 * sum(box.contains(*anchor) for anchor in anchors)
-                + 20
-                * (
-                    not frame.contains(box.x0, box.y0)
-                    or not frame.contains(box.x1, box.y1)
+    # the segments of the frontiers, which are all horizontal or vertical
+    lines = []
+    for front in fronts.values():
+        path = [to_display(corner) for corner in corners(front, end)]
+        lines += [
+            Bbox([start, stop]).padded(1.5 * pt) for start, stop in pairwise(path)
+        ]
+
+    # the candidate positions of each label, with what each costs by itself
+    labels = sorted(labels, key=lambda item: item[0].year)
+    options: list[list[tuple[float, tuple[float, ...], dict]]] = []
+    sides = []
+    for point, label in labels:
+        rivals = [front for group, front in fronts.items() if group != point.group]
+        above = all(level(front, point.year) < point.time_s for front in rivals)
+        sides.append((point.group, above))
+        options.append([])
+        for row, dy in enumerate((6, 17, 28, 39)):
+            for column, (dx, ha) in enumerate(
+                ((6, "left"), (-6, "right"), (0, "center"))
+            ):
+                where = {
+                    "xytext": (dx, dy if above else -dy),
+                    "ha": ha,
+                    "va": "bottom" if above else "top",
+                }
+                text = ax.annotate(
+                    label,
+                    (point.year, point.time_s),
+                    textcoords="offset points",
+                    **where,
+                    **style,
                 )
-                + 0.01 * positions.index((dx, dy, ha, va))
-            )
-            if best is None or cost < best[0]:
-                if best is not None:
-                    best[1].remove()
-                best = (cost, text, box)
-            else:
+                box = text.get_window_extent(renderer).expanded(1.03, 1.15)
                 text.remove()
-        taken.append(best[2])
+                inside = frame.contains(box.x0, box.y0) and frame.contains(
+                    box.x1, box.y1
+                )
+                cost = (
+                    100 * sum(box.overlaps(other) for other in fixed)
+                    + 100 * (not inside)
+                    + 20 * sum(box.overlaps(line) for line in lines)
+                    + 5 * sum(box.overlaps(marker) for marker in markers)
+                    + row
+                    + 0.1 * column
+                )
+                options[-1].append((cost, tuple(box.extents), where))
+
+    def clash(i: int, a: int, j: int, b: int) -> float:
+        """What two labels cost each other at these positions."""
+        left, bottom, right, top = options[i][a][1]
+        left2, bottom2, right2, top2 = options[j][b][1]
+        later = labels[i][0].year - labels[j][0].year
+        beside = bottom < top2 and bottom2 < top
+        stacked = left < right2 and left2 < right
+        if beside and stacked:
+            return 100
+        if beside and later * (left + right - left2 - right2) < 0:
+            return 50
+        if stacked and sides[i] == sides[j] and later * (bottom - bottom2) > 0:
+            return 10
+        return 0
+
+    def cheapest(i: int, chosen: dict[int, int]) -> tuple[float, int]:
+        """The best position of a label given those of the others, and its cost."""
+        return min(
+            (cost + sum(clash(i, a, j, b) for j, b in chosen.items() if j != i), a)
+            for a, (cost, _, _) in enumerate(options[i])
+        )
+
+    # Place the labels one at a time, each where it costs the least given the
+    # ones already placed; do it in many orders and keep the best outcome,
+    # since the first label of a cluster can not tell what the others need.
+    shuffle = random.Random(0).shuffle
+    order = list(range(len(labels)))
+    best: tuple[float, dict[int, int]] | None = None
+    for _ in range(300):
+        chosen: dict[int, int] = {}
+        total = 0.0
+        for i in order:
+            cost, chosen[i] = cheapest(i, chosen)
+            total += cost
+        if best is None or total < best[0]:
+            best = (total, chosen)
+        shuffle(order)
+
+    for i, a in best[1].items():
+        point, label = labels[i]
+        ax.annotate(
+            label,
+            (point.year, point.time_s),
+            textcoords="offset points",
+            **options[i][a][2],
+            **style,
+        )
 
 
 def main() -> None:
@@ -279,7 +366,8 @@ def main() -> None:
         "--until",
         type=float,
         default=None,
-        help="right end of the time axis, as a year",
+        help="right end of the time axis, as a year (default: 4 years after the"
+        " last release, which is room for its label)",
     )
     parser.add_argument(
         "--mark",
@@ -307,12 +395,19 @@ def main() -> None:
     ax.set_facecolor(SURFACE)
 
     labels: list[tuple[Point, str]] = []
+    fronts: dict[str, list[Point]] = {}
     last_year = max(point.year for point in points)
+    # what the time of a group is the time of, beyond growing 200 trees
+    names = {
+        group: name
+        + (f", {args.bart_sweeps} MCMC iterations" if group == "bart" else "")
+        for group, name in GROUP_NAMES.items()
+    }
     for group, color in COLORS.items():
         members = [point for point in points if point.group == group]
         if not members:
             continue
-        front = frontier(members)
+        front = fronts[group] = frontier(members)
         on_front = set(front)
 
         # every release, the ones off the frontier pushed back
@@ -325,16 +420,14 @@ def main() -> None:
                 markersize=7.5 if emphasized else 4.5,
                 markerfacecolor=SURFACE if point.extrapolated else color,
                 markeredgecolor=color if point.extrapolated else SURFACE,
-                markeredgewidth=1.5 if emphasized or point.extrapolated else 0.5,
+                markeredgewidth=1.5 if point.extrapolated else 1 if emphasized else 0.5,
                 alpha=1.0 if emphasized else 0.35,
                 zorder=3 if emphasized else 2,
             )
 
         # the frontier, as the best time available at each date
-        ax.step(
-            [point.year for point in front] + [last_year],
-            [point.time_s for point in front] + [front[-1].time_s],
-            where="post",
+        ax.plot(
+            *zip(*corners(front, last_year), strict=True),
             color=color,
             linewidth=2,
             solid_joinstyle="round",
@@ -346,13 +439,9 @@ def main() -> None:
             first = i == 0 or front[i - 1].impl != point.impl
             last = i == len(front) - 1 or front[i + 1].impl != point.impl
             if first or last:
-                label = f"{point.impl} {point.version}" + (
-                    " (GPU)" if point.device == "gpu" else ""
-                )
-                labels.append((point, label))
+                labels.append((point, f"{point.impl} {point.version}"))
 
-        work = WORK_NAMES[group].format(args.bart_sweeps)
-        print(f"\n{GROUP_NAMES[group]} frontier at n = {n:_}, time for {work}:")
+        print(f"\n{names[group]} frontier at n = {n:_}, 200 trees:")
         for point in front:
             flag = " (extrapolated in n)" if point.extrapolated else ""
             print(
@@ -367,11 +456,11 @@ def main() -> None:
 
         forecast = trend.analyse(points)
     marks = [
-        (decimal_year(day), label.replace("\\n", "\n"), INK_SECONDARY)
+        (decimal_year(day), label.replace("\\n", "\n"), NEUTRAL)
         for day, label in args.mark
     ]
-    until = args.until or last_year + (25 if forecast is not None else 1)
-    singularity = None
+    until = args.until or last_year + (25 if forecast is not None else 4)
+    crossing = None
     if forecast is not None:
         print()
         trend.print_report(forecast)
@@ -380,14 +469,14 @@ def main() -> None:
         def when(year: float) -> str:
             return f"{year:.0f}" if math.isfinite(year) else "never"
 
-        singularity = (
-            f"Bayesian singularity\nmedian {when(stats['passage'])}, "
+        crossing = (
+            f"Next crossing\nmedian {when(stats['passage'])}, "
             f"90% from {when(stats['passage_lo'])} to {when(stats['passage_hi'])}\n"
             f"{stats['passage_by_2040']:.0%} by 2040, {stats['passage_by_2050']:.0%} by 2050"
         )
         if stats["passage"] <= until:
-            marks.append((stats["passage"], singularity, INK))
-            singularity = None
+            marks.append((stats["passage"], crossing, "black"))
+            crossing = None
     # a halo in the surface color keeps text readable where it crosses a line
     halo = [patheffects.withStroke(linewidth=2.5, foreground=SURFACE)]
     if forecast is not None:
@@ -413,11 +502,11 @@ def main() -> None:
             )
     shown = sorted(mark for mark in marks if mark[0] <= until)
     notes = []
-    if singularity is not None:
+    if crossing is not None:
         # the median is off the axis, or never: say so at the right edge
         notes.append(None)
         notes[-1] = ax.annotate(
-            singularity,
+            crossing,
             (1, 1),
             xycoords="axes fraction",
             xytext=(-4, -4),
@@ -425,7 +514,6 @@ def main() -> None:
             ha="right",
             va="top",
             fontsize=8,
-            color=INK,
             path_effects=halo,
         )
     for i, (year, label, color) in enumerate(shown):
@@ -441,7 +529,6 @@ def main() -> None:
             ha="right",
             va="top",
             fontsize=8,
-            color=INK_SECONDARY,
             path_effects=halo,
         )
 
@@ -459,25 +546,12 @@ def main() -> None:
     ax.yaxis.set_major_locator(FixedLocator(TIME_TICKS))
     ax.yaxis.set_minor_locator(NullLocator())
     ax.yaxis.set_major_formatter(FuncFormatter(format_seconds))
-    ax.set_ylabel(
-        f"running time (n = {n:,}, p = 100)".replace(",", " "),
-        color=INK_SECONDARY,
-    )
-    ax.set_xlabel("release date", color=INK_SECONDARY)
-    ax.annotate(
-        machines(args.results),
-        (1, 0),
-        xycoords="axes fraction",
-        xytext=(0, -30),
-        textcoords="offset points",
-        ha="right",
-        va="top",
-        fontsize=7,
-        color=INK_SECONDARY,
-    )
-    ax.grid(True, which="major", color=GRID, linewidth=0.8)
+    size = f"{n:,}".replace(",", " ")
+    ax.set_ylabel(f"Running time (n = {size}, p = 100, 200 trees)")
+    ax.set_xlabel("Release date")
+    ax.grid(True, which="major", color=GRID, linewidth=0.8, linestyle="--")
     ax.set_axisbelow(True)
-    ax.tick_params(colors=INK_SECONDARY, which="both", length=0)
+    ax.tick_params(which="both", length=0)
     for side, spine in ax.spines.items():
         spine.set_visible(side == "bottom")
         spine.set_color(AXIS)
@@ -488,7 +562,7 @@ def main() -> None:
             [],
             color=color,
             linewidth=2,
-            label=f"{GROUP_NAMES[group]}, {WORK_NAMES[group].format(args.bart_sweeps)}: best available",
+            label=f"{names[group]}: best available",
         )
         for group, color in COLORS.items()
     ]
@@ -496,25 +570,25 @@ def main() -> None:
         Line2D(
             [],
             [],
-            color=INK_SECONDARY,
+            color=NEUTRAL,
             marker=MARKERS["cpu"],
             linestyle="",
             markersize=7,
-            label="CPU release",
+            label="CPU",
         ),
         Line2D(
             [],
             [],
-            color=INK_SECONDARY,
+            color=NEUTRAL,
             marker=MARKERS["gpu"],
             linestyle="",
             markersize=7,
-            label="GPU release",
+            label="GPU",
         ),
         Line2D(
             [],
             [],
-            color=INK_SECONDARY,
+            color=NEUTRAL,
             marker="o",
             linestyle="",
             markersize=4.5,
@@ -527,7 +601,7 @@ def main() -> None:
             Line2D(
                 [],
                 [],
-                color=INK_SECONDARY,
+                color=NEUTRAL,
                 marker="o",
                 linestyle="",
                 markersize=7,
@@ -540,7 +614,7 @@ def main() -> None:
             Line2D(
                 [],
                 [],
-                color=INK_SECONDARY,
+                color=NEUTRAL,
                 linewidth=1.2,
                 linestyle="--",
                 label="forecast: median and 90% interval",
@@ -551,7 +625,6 @@ def main() -> None:
         loc="lower left",
         frameon=False,
         fontsize=8,
-        labelcolor=INK_SECONDARY,
     )
 
     # the release labels last, once everything they must keep clear of is there
@@ -560,17 +633,19 @@ def main() -> None:
         fig,
         ax,
         labels,
+        fronts,
+        points,
+        last_year,
         [legend, *notes],
         fontsize=8,
-        color=INK,
         path_effects=halo,
         zorder=4,
     )
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.out, bbox_inches="tight")
-    fig.savefig(args.out.with_suffix(".png"), bbox_inches="tight", dpi=200)
-    print(f"\nwrote {args.out} and {args.out.with_suffix('.png')}")
+    print(f"\n{machines(args.results)}")
+    print(f"wrote {args.out}")
 
 
 if __name__ == "__main__":

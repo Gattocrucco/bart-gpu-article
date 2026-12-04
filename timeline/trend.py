@@ -25,7 +25,7 @@ the two groups share `cv` (how unequal innovations are) and have their own
 `lam` and `nu`. The gamma prior on `lam` is conjugate, and (nu, cv) get a
 posterior by grid quadrature: draws are exact up to the grid, no MCMC.
 
-The crossing ("Bayesian singularity") is reported three ways:
+The crossing is reported three ways:
 
 - first passage: the first date at which a posterior predictive path of the
   BART frontier goes below the one of the other group, which is the event
@@ -902,12 +902,17 @@ def print_sensitivity(
 
 
 def plot_diagnostics(
-    result: Result, prior_draws: Mapping[str, NDArray], path: Path
+    result: Result,
+    prior_draws: Mapping[str, NDArray],
+    path: Path,
+    colors: Mapping[str, str],
 ) -> None:
-    """Frontiers with predictive bands, rate posteriors, crossing CDFs."""
+    """Frontiers with predictive bands, rate posteriors, crossing CDFs.
+
+    `colors` are those of the groups, `plot.COLORS`.
+    """
     from matplotlib import pyplot as plt
 
-    colors = {"bart": "#257de0", "other": "#f47230"}
     names = {"bart": "BART", "other": "non-Bayesian"}
     ink, ink2, grid_c = "#191919", "#666666", "#e7e7e7"
     fig, axes = plt.subplots(1, 3, figsize=(15, 4.6), layout="constrained")
@@ -992,7 +997,7 @@ def plot_diagnostics(
         ax.plot(
             years,
             [np.mean(x <= y) for y in years],
-            color=ink,
+            color=ink2,  # of neither group
             linestyle=style,
             linewidth=2 if style == "-" else 1.2,
             label=label,
@@ -1007,7 +1012,7 @@ def plot_diagnostics(
     ax.set_ylim(0, 1)
     ax.set_xlim(result.now, result.horizon)
     ax.set_xlabel("date", color=ink2)
-    ax.set_title("Bayesian singularity", fontsize=9, color=ink)
+    ax.set_title("Next crossing", fontsize=9, color=ink)
     ax.legend(frameon=False, fontsize=8, labelcolor=ink2, loc="upper left")
 
     for ax in axes:
@@ -1018,7 +1023,7 @@ def plot_diagnostics(
             spine.set_visible(side == "bottom")
             spine.set_color("#c2c2c2")
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=150)
+    fig.savefig(path)
     plt.close(fig)
 
 
@@ -1108,7 +1113,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--draws", type=int, default=4000)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--no-sensitivity", action="store_true")
-    parser.add_argument("--out", type=Path, default=ROOT / "plots" / "trend.png")
+    parser.add_argument("--out", type=Path, default=ROOT / "plots" / "trend.pdf")
     args = parser.parse_args(argv)
 
     plot = _load_plot_module()
@@ -1214,7 +1219,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         )
         print_sensitivity(rows, args.horizon)
 
-    plot_diagnostics(result, prior_draws["bart"], args.out)
+    plot_diagnostics(result, prior_draws["bart"], args.out, plot.COLORS)
     print(f"\nwrote {args.out}")
 
 
