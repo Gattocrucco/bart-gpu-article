@@ -42,7 +42,6 @@ def main() -> None:
         fig, axs = plt.subplots(
             nrows=len(STYLES),
             figsize=(args.width * plot.CM, height * plot.CM),
-            dpi=254,
             layout="constrained",
         )
         for ax, style in zip(axs, STYLES, strict=True):

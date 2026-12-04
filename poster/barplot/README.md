@@ -35,19 +35,23 @@ that ratio grows from 4.0 to 5.6.
 
 ## The figure
 
-`plot.py` draws a plain horizontal bar chart at its printed size, 136 × 7 cm by
-default, where the bar of dbarts is 121 cm long and the one of bartz 2.3 mm.
+`plot.py` draws a plain horizontal bar chart at its printed size, 135.2 × 7 cm
+by default, where the bar of dbarts is 128 cm long and the one of bartz 2.4 mm.
 `--width` and `--height` are in centimeters on the poster. `--fontsize`, in
 points on the poster, enlarges with the text everything else the default style
 of matplotlib measures in points, the lines and the ticks, so that the figure
 looks like the usual plot at that size. The bars start at the inner edge of the
 axis line instead of its center, which would hide a fifth of the short one.
-To make the strip lower, the label of the time axis is not below it but in the
-corner that the bars leave free, like a legend.
 The figure goes to `plots/`, which is not in git.
 
+To leave the width to the bars and make the strip lower, what would be around
+the axes is inside them. The bars are named in their labels instead of on the
+vertical axis: the label of bartz is beside its bar, the one of dbarts in its
+bar, near the start. The label of the time axis is not below it but in the
+corner that the bars leave free, like a legend.
+
 Both bars are red, the color of BART in the timeline figure. The one of dbarts
-is an outline, because a solid one would be 120 cm of red. What fills it is up
+is an outline, because a solid one would be 130 cm of red. What fills it is up
 to three options:
 
 - `--hatch`: a pattern of matplotlib, out of `/ \ | - + x . o O *`, or empty
@@ -60,7 +64,7 @@ to three options:
 The patterns have a fixed size on the page, about 4 mm between lines or rows
 of dots and 6 mm between diagonal lines, whatever the size of the figure:
 matplotlib has no way to enlarge them with the rest. On a pattern, the label of
-the bar is in a window cut across it.
+the bar is on a plate, lower than the bar.
 
 `sampler.py` draws the figure once per style, every pattern with lines of three
 widths, one under the other in `plots/sampler.pdf`, each under the options of

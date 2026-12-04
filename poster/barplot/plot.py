@@ -17,11 +17,14 @@ import speedup
 from matplotlib import pyplot as plt
 from matplotlib.axes import Axes
 from matplotlib.offsetbox import AnchoredText
-from matplotlib.patches import Rectangle
 from matplotlib.ticker import FuncFormatter, MultipleLocator
 from matplotlib.transforms import ScaledTranslation
 
 ROOT = Path(__file__).resolve().parent
+
+# draw off screen: the backend of macOS, which is the default there, cuts the
+# size of a figure down to whole pixels
+mpl.use("agg")
 
 # the color of BART in the timeline figure, for both bars
 COLOR = "#ff0000"
@@ -48,6 +51,9 @@ LENGTHS = [
 STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800]
 STEPS += [3600 * hours for hours in (1, 2, 3, 6, 12, 24, 48, 120, 240)]
 MAX_TICKS = 8
+# where the label of the long bar starts, from the start of the bar, in units
+# of the font size: after enough of the bar to see what fills it
+INSET = 3
 
 
 class Style(NamedTuple):
@@ -103,18 +109,12 @@ def draw(
     axes must have been created.
     """
     fontsize = mpl.rcParams["font.size"]
-    times = {
-        "bartz on GPU": iterations * result.bartz_s,
-        "dbarts on CPU": iterations * result.dbarts_s,
-    }
-    fast, slow = ax.barh(list(times), list(times.values()), color=COLOR)
-    # the long bar in three layers: what fills it, the label on it, its outline
-    slow.set(facecolor=style.fill, edgecolor=COLOR, hatch=style.hatch, linewidth=0)
+    times = [iterations * result.bartz_s, iterations * result.dbarts_s]
+    fast, slow = ax.barh([0, 1], times, color=COLOR)
+    slow.set(facecolor=style.fill, edgecolor=COLOR, hatch=style.hatch)
     slow.set_hatch_linewidth(style.hatch_width)
-    outline = Rectangle(
-        slow.get_xy(), slow.get_width(), slow.get_height(), fill=False, edgecolor=COLOR
-    )
-    ax.add_patch(outline)
+    # the bars are named in their labels
+    ax.set_yticks([])
 
     step = next(s for s in STEPS if slow.get_width() / s <= MAX_TICKS)
     ax.xaxis.set_major_locator(MultipleLocator(step))
@@ -125,7 +125,7 @@ def draw(
     # half its width is a fifth of the short bar: start the bars at its edge
     inch = ax.spines["left"].get_linewidth() / 2 / 72
     shift = ScaledTranslation(inch, 0, ax.figure.dpi_scale_trans)
-    for bar in (fast, slow, outline):
+    for bar in (fast, slow):
         bar.set_transform(ax.transData + shift)
 
     # what the axis is, in the corner the bars leave free instead of below the
@@ -147,31 +147,26 @@ def draw(
 
     factor = speedup.round_digits(result.factor, FACTOR_DIGITS)
     pad = 0.5 * fontsize
-    # the long bar has room for its label only inside
-    note = ax.annotate(
-        f"previous SoTA, {time(slow)} (extrapolated)",
-        (slow.get_width(), slow.get_y() + slow.get_height() / 2),
-        (-(3 if style.hatch else 1) * pad, 0),
-        textcoords="offset points",
-        ha="right",
-        va="center_baseline",
-    )
-    if style.hatch:
-        # a window in the pattern, before its end: a box around the text, much
-        # taller than the bar and cut to it
-        note.set_bbox(
-            {
-                "boxstyle": "square,pad=0.4",
-                "mutation_aspect": 10,
-                "facecolor": style.fill,
-                "edgecolor": "none",
-            }
-        )
-        note.set_clip_path(slow)
-    note.set_zorder(slow.get_zorder() + 0.1)
-    outline.set_zorder(slow.get_zorder() + 0.2)
+    # the long bar has room for its label only inside: on a pattern, the label
+    # is on a plate, with less margin above and below than on its sides for the
+    # pattern to show there
+    plate = {
+        "boxstyle": "square,pad=0.3",
+        "mutation_aspect": 1 / 3,
+        "facecolor": style.fill,
+        "edgecolor": "none",
+    }
     ax.annotate(
-        f"me, {time(fast)}, {factor:g}× faster",
+        f"dbarts on CPU (previous SoTA), {time(slow)} (extrapolated)",
+        (0, slow.get_y() + slow.get_height() / 2),
+        (INSET * fontsize, 0),
+        textcoords="offset points",
+        ha="left",
+        va="center",  # of the plate, descenders included
+        bbox=plate if style.hatch else None,
+    )
+    ax.annotate(
+        f"bartz on GPU (me), {time(fast)}, {factor:g}× faster",
         (fast.get_width(), fast.get_y() + fast.get_height() / 2),
         (pad, 0),
         textcoords="offset points",
@@ -183,7 +178,7 @@ def draw(
 def add_arguments(parser: ArgumentParser) -> None:
     """Add the options on what to compare and on the size of the figure."""
     speedup.add_arguments(parser)
-    parser.add_argument("--width", type=float, default=136, help="of the figure, cm")
+    parser.add_argument("--width", type=float, default=135.2, help="of the figure, cm")
     parser.add_argument("--height", type=float, default=7, help="of the figure, cm")
     parser.add_argument("--fontsize", type=float, default=32, help="in points")
 
@@ -215,9 +210,8 @@ def main() -> None:
     result = speedup.from_arguments(args)
     print(speedup.report(result, args.iterations))
     with plt.rc_context(magnified(args.fontsize)):
-        # matplotlib rounds the size to whole pixels: make them a tenth of a mm
         fig, ax = plt.subplots(
-            figsize=(args.width * CM, args.height * CM), dpi=254, layout="constrained"
+            figsize=(args.width * CM, args.height * CM), layout="constrained"
         )
         style = Style(args.hatch, args.hatch_width, args.fill)
         draw(ax, result, args.iterations, style)
