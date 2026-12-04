@@ -6,12 +6,15 @@ non-Bayesian tree ensembles separately, every timed release and the frontier
 for boosting and random forests, and to run 1000 MCMC iterations of a 200-tree
 ensemble for BART: the same arbitrary factor 1000 as in the article.
 
-See README.md.
+With `--forecast`, both frontiers are also extrapolated with the model of
+`trend.py`, to the date at which the BART one first gets below the other. See
+README.md.
 
 Run in the repo environment: `uv run python timeline/plot.py`.
 """
 
 import json
+import math
 from argparse import ArgumentDefaultsHelpFormatter, ArgumentParser
 from collections import defaultdict
 from datetime import date
@@ -292,6 +295,11 @@ def main() -> None:
         default=1000,
         help="MCMC iterations that count as one BART fit",
     )
+    parser.add_argument(
+        "--forecast",
+        action="store_true",
+        help="extrapolate both frontiers with the model of trend.py",
+    )
     args = parser.parse_args()
 
     points, n = load_points(args.results, args.n, args.bart_sweeps)
@@ -352,15 +360,74 @@ def main() -> None:
                 f"{point.impl} {point.version} [{point.config}, {point.device}]{flag}"
             )
 
+    # the forecast of both frontiers, and when BART first gets below the other
+    forecast = None
+    if args.forecast:
+        import trend  # the plain figure does not need it
+
+        forecast = trend.analyse(points)
     marks = [
         (decimal_year(day), label.replace("\\n", "\n"), INK_SECONDARY)
         for day, label in args.mark
     ]
-    until = args.until or last_year + 1
+    until = args.until or last_year + (25 if forecast is not None else 1)
+    singularity = None
+    if forecast is not None:
+        print()
+        trend.print_report(forecast)
+        stats = trend.summary(forecast)
+
+        def when(year: float) -> str:
+            return f"{year:.0f}" if math.isfinite(year) else "never"
+
+        singularity = (
+            f"Bayesian singularity\nmedian {when(stats['passage'])}, "
+            f"90% from {when(stats['passage_lo'])} to {when(stats['passage_hi'])}\n"
+            f"{stats['passage_by_2040']:.0%} by 2040, {stats['passage_by_2050']:.0%} by 2050"
+        )
+        if stats["passage"] <= until:
+            marks.append((stats["passage"], singularity, INK))
+            singularity = None
     # a halo in the surface color keeps text readable where it crosses a line
     halo = [patheffects.withStroke(linewidth=2.5, foreground=SURFACE)]
+    if forecast is not None:
+        ahead = forecast.grid <= until
+        for group, color in COLORS.items():
+            low, median, high = 10 ** forecast.bands[group][:, ahead]
+            ax.fill_between(
+                forecast.grid[ahead],
+                low,
+                high,
+                color=color,
+                alpha=0.1,
+                linewidth=0,
+                zorder=1.5,
+            )
+            ax.plot(
+                forecast.grid[ahead],
+                median,
+                color=color,
+                linewidth=1.2,
+                linestyle="--",
+                zorder=2,
+            )
     shown = sorted(mark for mark in marks if mark[0] <= until)
     notes = []
+    if singularity is not None:
+        # the median is off the axis, or never: say so at the right edge
+        notes.append(None)
+        notes[-1] = ax.annotate(
+            singularity,
+            (1, 1),
+            xycoords="axes fraction",
+            xytext=(-4, -4),
+            textcoords="offset points",
+            ha="right",
+            va="top",
+            fontsize=8,
+            color=INK,
+            path_effects=halo,
+        )
     for i, (year, label, color) in enumerate(shown):
         ax.axvline(year, color=color, linewidth=1, linestyle="--", zorder=1)
         # stagger downwards, since these dates can be close to each other
@@ -380,10 +447,14 @@ def main() -> None:
 
     first_year = min(point.year for point in points) - 1
 
-    # the vertical range follows the data, with room below for the legend
+    # the vertical range follows the data, with room for the median forecasts
     times = [point.time_s for point in points]
+    low = min(times) / 30
+    if forecast is not None:
+        ends = [10 ** forecast.bands[group][1, ahead][-1] for group in COLORS]
+        low = max(min(low, min(ends) / 3), min(times) / 1e5)
     ax.set_yscale("log")
-    ax.set_ylim(min(times) / 30, max(times) * 3)
+    ax.set_ylim(low, max(times) * 3)
     ax.set_xlim(first_year, until)
     ax.yaxis.set_major_locator(FixedLocator(TIME_TICKS))
     ax.yaxis.set_minor_locator(NullLocator())
@@ -462,6 +533,17 @@ def main() -> None:
                 markersize=7,
                 markerfacecolor=SURFACE,
                 label="extrapolated from smaller n",
+            )
+        )
+    if forecast is not None:
+        handles.append(
+            Line2D(
+                [],
+                [],
+                color=INK_SECONDARY,
+                linewidth=1.2,
+                linestyle="--",
+                label="forecast: median and 90% interval",
             )
         )
     legend = ax.legend(

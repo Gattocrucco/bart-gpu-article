@@ -276,3 +276,17 @@ uv run python timeline/plot.py    # the figure, at the largest n
 ```
 
 The figures go to `timeline/plots/`, which is not in git.
+
+## Trend model
+
+```sh
+uv run python timeline/plot.py --forecast    # the figure, with both frontiers extrapolated
+uv run python timeline/trend.py              # the extrapolation alone, with its checks
+uv run pytest timeline/test_trend.py         # its tests, which a bare `pytest` does not collect
+```
+
+`trend.py` is a Bayesian model of the two frontiers as jump processes, giving
+posteriors for their rates of improvement and for the date at which the BART
+one first gets below the other; `trend_check.py` is its calibration study. On
+these data it cannot tell which frontier falls faster, so the figure leaves the
+extrapolation out by default.
