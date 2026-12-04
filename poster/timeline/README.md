@@ -283,7 +283,9 @@ The figure is drawn at its printed size, 65.5 × 51 cm by default (`--width`
 and `--height`, in centimeters on the poster). Its text, lines and markers are
 the ones of a plot with the default 10 pt font of matplotlib, all enlarged to
 the font size of the axes on the poster, `--fontsize`, 32 pt by default; the
-labels inside the axes are 0.8 times that.
+labels inside the axes are 0.8 times that. The page has no background around
+the axes, which are white: on the poster, the ticks and the labels of the axes
+are on whatever is under the figure.
 
 The figures go to `poster/timeline/plots/`, which is not in git. `plot.py`
 stops with an error if a timing has `version_ok` false, i.e., its driver

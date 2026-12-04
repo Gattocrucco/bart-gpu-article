@@ -42,6 +42,8 @@ points on the poster, enlarges with the text everything else the default style
 of matplotlib measures in points, the lines and the ticks, so that the figure
 looks like the usual plot at that size. The bars start at the inner edge of the
 axis line instead of its center, which would hide a fifth of the short one.
+The page has no background around the axes, which are white: on the poster,
+the ticks and their labels are on whatever is under the figure.
 The figure goes to `plots/`, which is not in git.
 
 To leave the width to the bars and make the strip lower, what would be around

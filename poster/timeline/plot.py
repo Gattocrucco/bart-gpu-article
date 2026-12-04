@@ -51,6 +51,7 @@ RECIPES = {
 # both groups, in the legend
 NEUTRAL = "#666666"
 GRID = "#e7e7e7"
+# the background of the axes; the figure has none around them
 SURFACE = "#ffffff"
 MARKERS = {"cpu": "o", "gpu": "D"}
 # ticks at durations people read, rather than at powers of ten of a second
@@ -444,9 +445,11 @@ def main() -> None:
     scale = args.fontsize / mpl.rcParamsDefault["font.size"]
     small = 8 * scale  # the font of what is written inside the axes
     mpl.rcParams.update(magnified(args.fontsize))
+    # no background outside the axes: the ticks and the labels of the axes are
+    # on whatever is under the figure on the poster
     fig, ax = plt.subplots(
         figsize=(args.width * CM, args.height * CM),
-        facecolor=SURFACE,
+        facecolor="none",
         layout="constrained",
     )
     ax.set_facecolor(SURFACE)

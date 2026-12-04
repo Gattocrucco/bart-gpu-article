@@ -210,8 +210,12 @@ def main() -> None:
     result = speedup.from_arguments(args)
     print(speedup.report(result, args.iterations))
     with plt.rc_context(magnified(args.fontsize)):
+        # no background outside the axes, which stay white: the ticks and their
+        # labels are on whatever is under the figure on the poster
         fig, ax = plt.subplots(
-            figsize=(args.width * CM, args.height * CM), layout="constrained"
+            figsize=(args.width * CM, args.height * CM),
+            facecolor="none",
+            layout="constrained",
         )
         style = Style(args.hatch, args.hatch_width, args.fill)
         draw(ax, result, args.iterations, style)
