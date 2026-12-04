@@ -23,6 +23,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import NamedTuple
 
+import matplotlib as mpl
 from matplotlib import patheffects
 from matplotlib import pyplot as plt
 from matplotlib.lines import Line2D
@@ -30,6 +31,10 @@ from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
 from matplotlib.transforms import Bbox
 
 ROOT = Path(__file__).resolve().parent
+
+# draw off screen: the backend of macOS, which is the default there, cuts the
+# size of a figure down to whole pixels
+mpl.use("agg")
 
 COLORS = {"bart": "#ff0000", "other": "#000000"}
 GROUP_NAMES = {"bart": "BART", "other": "boosting and random forests"}
@@ -46,12 +51,19 @@ RECIPES = {
 # both groups, in the legend
 NEUTRAL = "#666666"
 GRID = "#e7e7e7"
-AXIS = "#c2c2c2"
 SURFACE = "#ffffff"
 MARKERS = {"cpu": "o", "gpu": "D"}
 # ticks at durations people read, rather than at powers of ten of a second
 TIME_TICKS = [1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1, 10, 60, 600, 3600, 36000, 86400]
 TIME_TICKS += [10 * 86400, 100 * 86400]
+CM = 1 / 2.54  # in inches
+# the settings of matplotlib that are lengths in points
+LENGTHS = [
+    "font.size",
+    "axes.linewidth",
+    "axes.labelpad",
+    *(f"{axis}tick.major.{what}" for axis in "xy" for what in ("size", "width", "pad")),
+]
 
 
 class Point(NamedTuple):
@@ -65,6 +77,16 @@ class Point(NamedTuple):
     year: float
     time_s: float
     extrapolated: bool
+
+
+def magnified(fontsize: float) -> dict[str, float]:
+    """The default style of matplotlib, enlarged as a whole to that font size.
+
+    A figure at the size of a poster needs everything larger in proportion, the
+    lines and the ticks as much as the text, to look like the usual plot.
+    """
+    scale = fontsize / mpl.rcParamsDefault["font.size"]
+    return {name: scale * mpl.rcParamsDefault[name] for name in LENGTHS}
 
 
 def decimal_year(iso: str) -> float:
@@ -240,6 +262,7 @@ def place_labels(
     points: list[Point],
     end: float,
     obstacles: list,
+    scale: float,
     **style,
 ) -> None:
     """Put each release label next to its point, away from the other frontier.
@@ -253,12 +276,14 @@ def place_labels(
     labels cost each other for overlapping, and for standing in the opposite
     order of their points: side by side, or, for two labels on the same side of
     the same frontier, one over the other with the later one on top.
+
+    The distances are the ones of a plot with a 10 pt font, times `scale`.
     """
     renderer = fig.canvas.get_renderer()
     to_display = ax.transData.transform
     frame = ax.get_window_extent(renderer)
     fixed = [artist.get_window_extent(renderer) for artist in obstacles]
-    pt = fig.dpi / 72  # pixels per point
+    pt = scale * fig.dpi / 72  # pixels per point of the plot before enlarging
     markers = [
         Bbox.from_bounds(*to_display((point.year, point.time_s)), 0, 0).padded(4 * pt)
         for point in points
@@ -285,7 +310,7 @@ def place_labels(
                 ((6, "left"), (-6, "right"), (0, "center"))
             ):
                 where = {
-                    "xytext": (dx, dy if above else -dy),
+                    "xytext": (scale * dx, scale * (dy if above else -dy)),
                     "ha": ha,
                     "va": "bottom" if above else "top",
                 }
@@ -406,10 +431,24 @@ def main() -> None:
         action="store_true",
         help="extrapolate both frontiers with the model of trend.py",
     )
+    parser.add_argument("--width", type=float, default=65.5, help="of the figure, cm")
+    parser.add_argument("--height", type=float, default=51, help="of the figure, cm")
+    parser.add_argument(
+        "--fontsize", type=float, default=32, help="of the axes, in points"
+    )
     args = parser.parse_args()
 
     points, n = load_points(args.results, args.n, args.bart_sweeps)
-    fig, ax = plt.subplots(figsize=(10, 6), facecolor=SURFACE)
+    # the figure is drawn at its printed size: the sizes in points below are
+    # the ones of a plot with the default 10 pt font, enlarged with the font
+    scale = args.fontsize / mpl.rcParamsDefault["font.size"]
+    small = 8 * scale  # the font of what is written inside the axes
+    mpl.rcParams.update(magnified(args.fontsize))
+    fig, ax = plt.subplots(
+        figsize=(args.width * CM, args.height * CM),
+        facecolor=SURFACE,
+        layout="constrained",
+    )
     ax.set_facecolor(SURFACE)
 
     labels: list[tuple[Point, str]] = []
@@ -435,10 +474,11 @@ def main() -> None:
                 point.year,
                 point.time_s,
                 MARKERS[point.device],
-                markersize=7.5 if emphasized else 4.5,
+                markersize=scale * (7.5 if emphasized else 4.5),
                 markerfacecolor=SURFACE if point.extrapolated else color,
                 markeredgecolor=color if point.extrapolated else SURFACE,
-                markeredgewidth=1.5 if point.extrapolated else 1 if emphasized else 0.5,
+                markeredgewidth=scale
+                * (1.5 if point.extrapolated else 1 if emphasized else 0.5),
                 alpha=1.0 if emphasized else 0.35,
                 zorder=3 if emphasized else 2,
             )
@@ -447,7 +487,7 @@ def main() -> None:
         ax.plot(
             *zip(*corners(front, last_year), strict=True),
             color=color,
-            linewidth=2,
+            linewidth=2 * scale,
             solid_joinstyle="round",
             zorder=2.5,
         )
@@ -496,7 +536,7 @@ def main() -> None:
             marks.append((stats["passage"], crossing, "black"))
             crossing = None
     # a halo in the surface color keeps text readable where it crosses a line
-    halo = [patheffects.withStroke(linewidth=2.5, foreground=SURFACE)]
+    halo = [patheffects.withStroke(linewidth=2.5 * scale, foreground=SURFACE)]
     if forecast is not None:
         ahead = forecast.grid <= until
         for group, color in COLORS.items():
@@ -514,7 +554,7 @@ def main() -> None:
                 forecast.grid[ahead],
                 median,
                 color=color,
-                linewidth=1.2,
+                linewidth=1.2 * scale,
                 linestyle="--",
                 zorder=2,
             )
@@ -527,26 +567,26 @@ def main() -> None:
             crossing,
             (1, 1),
             xycoords="axes fraction",
-            xytext=(-4, -4),
+            xytext=(-4 * scale, -4 * scale),
             textcoords="offset points",
             ha="right",
             va="top",
-            fontsize=8,
+            fontsize=small,
             path_effects=halo,
         )
     for i, (year, label, color) in enumerate(shown):
-        ax.axvline(year, color=color, linewidth=1, linestyle="--", zorder=1)
+        ax.axvline(year, color=color, linewidth=scale, linestyle="--", zorder=1)
         # stagger downwards, since these dates can be close to each other
         notes.append(None)
         notes[-1] = ax.annotate(
             label,
             (year, 1),
             xycoords=("data", "axes fraction"),
-            xytext=(-4, -4 - 40 * i),
+            xytext=(-4 * scale, (-4 - 40 * i) * scale),
             textcoords="offset points",
             ha="right",
             va="top",
-            fontsize=8,
+            fontsize=small,
             path_effects=halo,
         )
 
@@ -567,19 +607,15 @@ def main() -> None:
     size = f"{n:,}".replace(",", " ")
     ax.set_ylabel(f"Running time (n = {size}, p = 100, 200 trees)")
     ax.set_xlabel("Release date")
-    ax.grid(True, which="major", color=GRID, linewidth=0.8, linestyle="--")
+    ax.grid(True, which="major", color=GRID, linewidth=0.8 * scale, linestyle="--")
     ax.set_axisbelow(True)
-    ax.tick_params(which="both", length=0)
-    for side, spine in ax.spines.items():
-        spine.set_visible(side == "bottom")
-        spine.set_color(AXIS)
 
     handles = [
         Line2D(
             [],
             [],
             color=color,
-            linewidth=2,
+            linewidth=2 * scale,
             label=f"{names[group]}: best available",
         )
         for group, color in COLORS.items()
@@ -591,7 +627,7 @@ def main() -> None:
             color=NEUTRAL,
             marker=MARKERS["cpu"],
             linestyle="",
-            markersize=7,
+            markersize=7 * scale,
             label="CPU",
         ),
         Line2D(
@@ -600,7 +636,7 @@ def main() -> None:
             color=NEUTRAL,
             marker=MARKERS["gpu"],
             linestyle="",
-            markersize=7,
+            markersize=7 * scale,
             label="GPU",
         ),
         Line2D(
@@ -609,7 +645,7 @@ def main() -> None:
             color=NEUTRAL,
             marker="o",
             linestyle="",
-            markersize=4.5,
+            markersize=4.5 * scale,
             alpha=0.35,
             label="slower than an earlier release",
         ),
@@ -622,7 +658,7 @@ def main() -> None:
                 color=NEUTRAL,
                 marker="o",
                 linestyle="",
-                markersize=7,
+                markersize=7 * scale,
                 markerfacecolor=SURFACE,
                 label="extrapolated from smaller n",
             )
@@ -633,7 +669,7 @@ def main() -> None:
                 [],
                 [],
                 color=NEUTRAL,
-                linewidth=1.2,
+                linewidth=1.2 * scale,
                 linestyle="--",
                 label="forecast: median and 90% interval",
             )
@@ -642,11 +678,13 @@ def main() -> None:
         handles=handles,
         loc="lower left",
         frameon=False,
-        fontsize=8,
+        fontsize=small,
     )
 
     # the release labels last, once everything they must keep clear of is there
+    # and the layout is done: keep it, since the labels are placed for these axes
     fig.canvas.draw()
+    fig.set_layout_engine("none")
     place_labels(
         fig,
         ax,
@@ -655,13 +693,14 @@ def main() -> None:
         points,
         last_year,
         [legend, *notes],
-        fontsize=8,
+        scale,
+        fontsize=small,
         path_effects=halo,
         zorder=4,
     )
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(args.out, bbox_inches="tight")
+    fig.savefig(args.out)
     print(f"\n{machines(args.results)}")
     print(f"wrote {args.out}")
 
