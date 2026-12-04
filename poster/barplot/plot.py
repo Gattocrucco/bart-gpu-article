@@ -113,8 +113,10 @@ def draw(
     fast, slow = ax.barh([0, 1], times, color=COLOR)
     slow.set(facecolor=style.fill, edgecolor=COLOR, hatch=style.hatch)
     slow.set_hatch_linewidth(style.hatch_width)
-    # the bars are named in their labels
-    ax.set_yticks([])
+    # the bars are named in their labels: the axis keeps only a tick for each,
+    # to look like the axis of a plot
+    ax.set_yticks([0, 1])
+    ax.tick_params(axis="y", labelleft=False)
 
     step = next(s for s in STEPS if slow.get_width() / s <= MAX_TICKS)
     ax.xaxis.set_major_locator(MultipleLocator(step))

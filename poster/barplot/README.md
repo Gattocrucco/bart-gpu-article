@@ -48,8 +48,8 @@ The figure goes to `plots/`, which is not in git.
 
 To leave the width to the bars and make the strip lower, what would be around
 the axes is inside them. The bars are named in their labels instead of on the
-vertical axis: the label of bartz is beside its bar, the one of dbarts in its
-bar, near the start. The label of the time axis is not below it but in the
+vertical axis, which keeps only a tick for each bar: the label of bartz is
+beside its bar, the one of dbarts in its bar, near the start. The label of the time axis is not below it but in the
 corner that the bars leave free, like a legend.
 
 Both bars are red, the color of BART in the timeline figure. The one of dbarts
