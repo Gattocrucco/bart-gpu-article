@@ -413,11 +413,20 @@ on CPU, a circle for several (`parallel` in the catalog), a diamond for a
 GPU. The legend names the machines, and the most threads a CPU config was
 offered, from the result files.
 
-The figure names the first and the last release of each frontier, and in
-between the ones that lowered it 1.5 times or more by themselves (`LABEL_STEP`
-in `plot.py`). mpibart goes by its name alone: its code has no version, and
-the "2013" of the catalog is the year of its paper, while the only archive of
-the code that survives is later (see its notes).
+The figure names the first and the last release of each frontier, and those
+that lowered it 1.5 times or more by themselves (`LABEL_STEP` in `plot.py`),
+always, in the least bad place it finds; the other releases on a frontier only
+where a clean place is left, the larger steps first, so that a staircase of
+small steps goes mostly unnamed. A name may go on any side of its marker, and
+its place is clean if it stays inside the axes, covers no line, marker, other
+name, legend or note, and leaves no doubt about which marker it names: its own
+must be the nearest, every other frontier marker at least 1.5 times as far
+plus 2 points (a marker level with the name, or straight above or below it,
+counting as nearer), with no line or marker in between. A name that must be
+placed and has no clean place next to its marker stands farther off, tied to
+it by a thin line. mpibart goes by its name alone: its code has no version,
+and the "2013" of the catalog is the year of its paper, while the only archive
+of the code that survives is later (see its notes).
 
 The figures go to `poster/timeline/plots/`, which is not in git. `plot.py`
 stops with an error if a timing has `version_ok` false, i.e., its driver

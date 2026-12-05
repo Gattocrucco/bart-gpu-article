@@ -19,16 +19,16 @@ import random
 from argparse import ArgumentDefaultsHelpFormatter, ArgumentParser
 from collections import defaultdict
 from datetime import date
-from itertools import pairwise
+from itertools import combinations, pairwise
 from pathlib import Path
 from typing import NamedTuple
 
 import matplotlib as mpl
+import numpy as np
 from matplotlib import patheffects
 from matplotlib import pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
-from matplotlib.transforms import Bbox
 
 ROOT = Path(__file__).resolve().parent
 
@@ -56,14 +56,59 @@ SURFACE = "#ffffff"
 # a cpu config that runs on one thread has a marker of its own: threads came
 # before the gpus as the way to do several things at once
 MARKERS = {"serial": "^", "cpu": "o", "gpu": "D"}
+# the outlines of the markers as matplotlib draws them, in units of the size of
+# the marker: the triangle and the diamond (a square turned by 45 degrees) by
+# their corners, the circle as a polygon of 16 sides
+OUTLINES = {
+    "^": np.array([(0, 1), (-1, -1), (1, -1)]) / 2,
+    "D": np.array([(0, 1), (1, 0), (0, -1), (-1, 0)]) / math.sqrt(2),
+    "o": np.array([(np.cos(t), np.sin(t)) for t in np.arange(16) * np.pi / 8]) / 2,
+}
 # how the legend names the processors, where their full names are long
 SHORT_NAMES = {
     "Apple M1 Pro": "M1 Pro",
     "NVIDIA RTX PRO 5000 Blackwell": "Nvidia RTX PRO 5000",
 }
-# how much faster than the best time before it a release must be to get a
-# label, besides the two ends of a frontier
+# how much faster than the best time before it a release must be for its label
+# to be one that can not be left out, like those of the two ends of a frontier
 LABEL_STEP = 1.5
+# The positions of a label around its marker: the direction, as the signs of x
+# and y; for a label straight beside, above or below, how far it slides along
+# that side, as a fraction of its own size; and a cost of taste. To the right
+# of the marker reads first, then to its left and at its corners.
+DIRECTIONS = [
+    (1, 0, 0, 0.0),
+    (-1, 0, 0, 0.3),
+    (1, 1, 0, 0.4),
+    (1, -1, 0, 0.4),
+    (-1, 1, 0, 0.6),
+    (-1, -1, 0, 0.6),
+    *((1, 0, slide, 0.5) for slide in (0.35, -0.35)),
+    *((-1, 0, slide, 0.7) for slide in (0.35, -0.35)),
+    (0, 1, 0, 0.8),
+    (0, -1, 0, 0.8),
+    *((0, dy, slide, 1.0) for dy in (1, -1) for slide in (0.35, -0.35)),
+]
+# the gaps between a marker and its label, in points: next to it, and farther
+# for a label tied to its marker by a line
+GAPS = (2, 4.5, 8)
+LEADER_GAPS = (14, 24, 36)
+# a label names the marker nearest to it only if every other frontier marker is
+# this many times as far from it or more, plus this many points (see
+# `candidates` for the faded markers)
+CLEAR_RATIO = 1.5
+CLEAR_MARGIN = 2
+# the part of its distance that counts for a frontier marker level with a
+# label, or straight above or below it
+ALIGNED = 0.6
+# the space between a leader line and the label or the marker, in points
+LEADER_SHRINK = 1.5
+# the space that a label keeps on its left and right from other labels, in
+# points; 1 point above and below
+LABEL_SPACE = 3
+# how many orders of the labels to try, and the cost of what must not happen
+TRIALS = 40
+BIG = 1e6
 # code that has no version of its own: the one in the catalog is the year of its
 # paper, which the label leaves out, since it would pass for the date of the
 # code that was timed
@@ -305,139 +350,611 @@ def corners(front: list[Point], end: float) -> list[tuple[float, float]]:
     return out
 
 
-def level(front: list[Point], year: float) -> float:
-    """The frontier at a date; before its first point, the level of that point."""
-    past = [point for point in front if point.year <= year]
-    return (past[-1] if past else front[0]).time_s
+def marker_size(point: Point, emphasized: bool) -> tuple[float, float]:
+    """The size of the marker of a point and the width of its edge, in points.
+
+    The points of a frontier stand out, the others are smaller; an
+    extrapolated point is hollow, with a thicker edge to make up for it.
+    """
+    size = 7.5 if emphasized else 4.5
+    edge = 1.5 if point.extrapolated else 1 if emphasized else 0.5
+    return size, edge
+
+
+def label_text(point: Point) -> str:
+    """The name of a release in the figure: its package and version."""
+    return point.impl if point.impl in UNVERSIONED else f"{point.impl} {point.version}"
+
+
+def cuts(starts: np.ndarray, stops: np.ndarray, boxes: np.ndarray) -> np.ndarray:
+    """Whether segments pass through boxes.
+
+    The points of the ends of the segments end with an axis of (x, y), the
+    boxes with one of (x0, y0, x1, y1); the other axes broadcast, here and in
+    the other functions of geometry below.
+
+    This is the clipping of Liang and Barsky: the part of the segment inside
+    the box is the overlap of the intervals of its parameter between the two
+    sides of the box in x, and in y.
+    """
+    low, high = 0.0, 1.0
+    for axis in (0, 1):
+        start = starts[..., axis]
+        step = stops[..., axis] - start
+        near = boxes[..., axis] - start
+        far = boxes[..., axis + 2] - start
+        # a segment parallel to the sides is between them all along, or never
+        between = (near <= 0) & (far >= 0)
+        flat = step == 0
+        with np.errstate(divide="ignore", invalid="ignore"):
+            enter = np.minimum(near / step, far / step)
+            leave = np.maximum(near / step, far / step)
+        low = np.maximum(low, np.where(flat, np.where(between, -np.inf, np.inf), enter))
+        high = np.minimum(
+            high, np.where(flat, np.where(between, np.inf, -np.inf), leave)
+        )
+    return low <= high
+
+
+def crosses(
+    starts: np.ndarray, stops: np.ndarray, starts2: np.ndarray, stops2: np.ndarray
+) -> np.ndarray:
+    """Whether segments cross other segments, more than touching them."""
+
+    def side(a, b, c):
+        ab, ac = b - a, c - a
+        return np.sign(ab[..., 0] * ac[..., 1] - ab[..., 1] * ac[..., 0])
+
+    return (side(starts, stops, starts2) * side(starts, stops, stops2) < 0) & (
+        side(starts2, stops2, starts) * side(starts2, stops2, stops) < 0
+    )
+
+
+def segment_distance(
+    starts: np.ndarray, stops: np.ndarray, xy: np.ndarray
+) -> np.ndarray:
+    """The distance of points from segments."""
+    step = stops - starts
+    along = np.sum((xy - starts) * step, axis=-1) / np.sum(step * step, axis=-1)
+    nearest = starts + np.clip(along, 0, 1)[..., None] * step
+    return np.hypot(*np.moveaxis(xy - nearest, -1, 0))
+
+
+def overlaps(boxes: np.ndarray, boxes2: np.ndarray) -> np.ndarray:
+    """Whether boxes overlap other boxes."""
+    return (
+        (boxes[..., 0] < boxes2[..., 2])
+        & (boxes2[..., 0] < boxes[..., 2])
+        & (boxes[..., 1] < boxes2[..., 3])
+        & (boxes2[..., 1] < boxes[..., 3])
+    )
+
+
+def reach(outline: np.ndarray, ways: np.ndarray) -> np.ndarray:
+    """How far an outline around the origin reaches in some directions.
+
+    `outline` holds the vertices of a convex polygon along its last axis but
+    one, and `ways` unit vectors along its last axis, broadcasting with the
+    vertices; the result is the largest projection of a vertex on each.
+    """
+    return np.einsum("...kj,...j->...k", outline, ways).max(axis=-1)
+
+
+class Scene(NamedTuple):
+    """What the labels must keep clear of, in display units.
+
+    The markers are given by their centres; their outlines, polygons around
+    the centre, padded to one number of vertices by repeating one; half the
+    width of their edges; and the radius of the circle that holds them. The
+    lines are given by their segments, each with the clearance that a label
+    keeps from it and the line that it is part of.
+    """
+
+    figure_pt: float  # display units in a point of the figure
+    pt: float  # and in a point of the plot before enlarging
+    frame: np.ndarray  # the axes, as x0, y0, x1, y1
+    fixed: np.ndarray  # the boxes of the obstacles
+    centres: np.ndarray
+    outlines: np.ndarray
+    edges: np.ndarray
+    radii: np.ndarray
+    emphasized: np.ndarray  # whether a marker is of a frontier point
+    starts: np.ndarray  # the ends of the segments
+    stops: np.ndarray
+    clearances: np.ndarray
+    areas: np.ndarray  # the box of each segment with its clearance
+    directions: np.ndarray  # unit vectors along the segments
+    parts: np.ndarray  # whether each segment is part of each line
+    fronts: list[np.ndarray]  # the points of each frontier, by date
+
+
+def make_scene(
+    fig,
+    ax,
+    fronts: dict[str, list[Point]],
+    points: list[Point],
+    lines: list,
+    obstacles: list,
+    scale: float,
+) -> Scene:
+    """Measure the markers of `points`, `lines` and `obstacles` in the axes.
+
+    `fronts` are the frontiers, `lines` and `obstacles` artists. The sizes in
+    points are the ones of a plot with a 10 pt font, times `scale`.
+    """
+    renderer = fig.canvas.get_renderer()
+    figure_pt = fig.dpi / 72
+    pt = scale * figure_pt
+    on_front = {point for front in fronts.values() for point in front}
+    emphasized = np.array([point in on_front for point in points])
+    vertices = max(len(outline) for outline in OUTLINES.values())
+    outlines, edges = [], []
+    for point, big in zip(points, emphasized, strict=True):
+        size, edge = marker_size(point, big)
+        outline = OUTLINES[point.marker]
+        outline = np.r_[outline, outline[-1:].repeat(vertices - len(outline), 0)]
+        outlines.append(outline * size * pt)
+        edges.append(edge / 2 * pt)
+    outlines, edges = np.array(outlines), np.array(edges)
+
+    # the clearance of a line is half its width and a point
+    segments, parts = [], []
+    for k, line in enumerate(lines):
+        path = line.get_transform().transform(line.get_xydata())
+        clearance = line.get_linewidth() * figure_pt / 2 + pt
+        for start, stop in pairwise(path):
+            if any(start != stop):
+                segments.append((*start, *stop, clearance))
+                parts.append(k)
+    segments = np.array(segments).reshape(-1, 5)
+    starts, stops, clearances = segments[:, :2], segments[:, 2:4], segments[:, 4]
+    areas = np.c_[np.minimum(starts, stops), np.maximum(starts, stops)]
+    directions = (stops - starts) / np.hypot(*(stops - starts).T)[:, None]
+
+    to_display = ax.transData.transform
+    obstacles = [artist.get_window_extent(renderer).extents for artist in obstacles]
+    return Scene(
+        figure_pt=figure_pt,
+        pt=pt,
+        frame=np.array(ax.get_window_extent(renderer).extents),
+        fixed=np.array(obstacles).reshape(-1, 4),
+        centres=to_display([(point.year, point.time_s) for point in points]),
+        outlines=outlines,
+        edges=edges,
+        radii=np.hypot(outlines[..., 0], outlines[..., 1]).max(axis=1) + edges,
+        emphasized=emphasized,
+        starts=starts,
+        stops=stops,
+        clearances=clearances,
+        areas=areas + clearances[:, None] * [-1, -1, 1, 1],
+        directions=directions,
+        parts=np.equal.outer(parts, range(len(lines))),
+        fronts=[
+            to_display([(point.year, point.time_s) for point in front])
+            for front in fronts.values()
+        ],
+    )
+
+
+def count_lines(scene: Scene, hits: np.ndarray) -> np.ndarray:
+    """How many lines are met, given whether each segment is.
+
+    The segments run along the last axis of `hits`. A line counts once however
+    many of its segments are met, as at a corner.
+    """
+    return (hits.astype(int) @ scene.parts > 0).sum(axis=-1)
+
+
+def in_band(scene: Scene, xy: np.ndarray) -> np.ndarray:
+    """Whether points are between the two frontiers, if there are two.
+
+    The level of a frontier at a date is that of its last point by then, or
+    of its first point before it.
+    """
+    if len(scene.fronts) != 2:
+        return np.zeros(len(xy), dtype=bool)
+    levels = []
+    for front in scene.fronts:
+        last = np.searchsorted(front[:, 0], xy[:, 0], side="right") - 1
+        levels.append(front[np.maximum(last, 0), 1])
+    return (np.minimum(*levels) < xy[:, 1]) & (xy[:, 1] < np.maximum(*levels))
+
+
+def marker_gaps(scene: Scene, boxes: np.ndarray) -> np.ndarray:
+    """The gap between each box and each marker, negative where they overlap.
+
+    From the point of the box nearest to the centre of the marker, it is the
+    distance to the centre less how far the outline of the marker, with its
+    edge, reaches that way.
+    """
+    towards = np.clip(scene.centres, boxes[:, None, :2], boxes[:, None, 2:])
+    towards -= scene.centres
+    distances = np.hypot(towards[..., 0], towards[..., 1])
+    with np.errstate(divide="ignore", invalid="ignore"):
+        ways = towards / distances[..., None]
+    gaps = distances - reach(scene.outlines, ways) - scene.edges
+    return np.where(distances > 0, gaps, -scene.radii)
+
+
+def spots(
+    centre: np.ndarray,
+    outline: np.ndarray,
+    edge: float,
+    size: tuple[float, float],
+    pt: float,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The candidate positions of a label around its marker.
+
+    Returns the boxes of the label, in display units, the cost of taste of
+    each, and which of them stand off with a leader line. `outline` and `edge`
+    are those of the marker, and `size` the width and height of the label, in
+    display units; `pt` is the display units in a point.
+    """
+    width, height = size
+    boxes, costs, leaders = [], [], []
+    for gaps, leader in ((GAPS, False), (LEADER_GAPS, True)):
+        for gap in gaps:
+            for dx, dy, slide, taste in DIRECTIONS:
+                # the corner, or the middle of the side, of the label that is
+                # nearest to the marker is at the gap from its outline
+                way = np.array([dx, dy]) / math.hypot(dx, dy)
+                far = reach(outline, way) + edge + gap * pt
+                x = centre[0] + way[0] * far - width * (dx < 0)
+                y = centre[1] + way[1] * far - height * (dy < 0)
+                if not dx:
+                    x -= width * (0.5 - slide)
+                if not dy:
+                    y -= height * (0.5 - slide)
+                boxes.append((x, y, x + width, y + height))
+                costs.append(taste + 0.25 * gap + (20 if leader else 0))
+                leaders.append(leader)
+    return np.array(boxes), np.array(costs), np.array(leaders)
+
+
+class Label(NamedTuple):
+    """A label of a frontier point and its candidate positions.
+
+    The arrays run over the positions, in display units; a label that may go
+    without a place has, as its last position, none at all, with a box of NaNs.
+    """
+
+    point: Point
+    marker: int  # the index of the point among the markers
+    must: bool
+    boxes: np.ndarray  # the text, as x0, y0, x1, y1
+    spaced: np.ndarray  # the text with the space it keeps from other labels
+    leaders: np.ndarray  # whether the label is tied to its point by a line
+    starts: np.ndarray  # the ends of the line, where it has one
+    stops: np.ndarray
+    costs: np.ndarray  # what each position costs by itself
+
+
+def candidates(
+    scene: Scene,
+    point: Point,
+    marker: int,
+    size: tuple[float, float],
+    must: bool,
+    step: float,
+) -> Label:
+    """The label of a frontier point, with what each of its positions costs.
+
+    `marker` is the index of the point among the markers of `scene`, `size`
+    the width and height of its text, and `step` how many times faster it
+    made its frontier. A label that must be placed has all its positions; one
+    that need not has only the clean ones, and that of being left out.
+    """
+    pt = scene.pt
+    centre = scene.centres[marker]
+    outline, edge = scene.outlines[marker], scene.edges[marker]
+    boxes, costs, leaders = spots(centre, outline, edge, size, pt)
+    if not must:
+        boxes, costs, leaders = boxes[~leaders], costs[~leaders], leaders[~leaders]
+    rows = (slice(None), None)
+    padded = boxes + [-pt, -pt, pt, pt]
+    # two labels on one line need about a word space between them, or they
+    # read as one
+    spaced = boxes + [-LABEL_SPACE * pt, -pt, LABEL_SPACE * pt, pt]
+
+    # what the label covers
+    outside = np.any(padded[:, :2] < scene.frame[:2], axis=1) | np.any(
+        padded[:, 2:] > scene.frame[2:], axis=1
+    )
+    blocked = overlaps(padded[rows], scene.fixed).sum(axis=1)
+    widened = boxes[rows] + scene.clearances[:, None] * [-1, -1, 1, 1]
+    crossed = count_lines(scene, cuts(scene.starts, scene.stops, widened))
+    gaps = marker_gaps(scene, boxes)
+    covered = gaps < pt
+
+    # Whether it is clear which marker the label names. Next to its marker,
+    # the other markers must be farther by a wide margin; a faded marker, of
+    # a release off the frontiers, by a smaller one, since only frontier
+    # points have labels and it does not look like them, and by none if it
+    # touches the marker, as it then reads as a part of it. A label with a
+    # line must only keep away from the other markers. A frontier marker
+    # level with the label, or straight above or below it, counts as nearer
+    # than it is, since that is where a label usually is with respect to its
+    # marker.
+    level_with = (boxes[:, None, 1] <= scene.centres[:, 1]) & (
+        scene.centres[:, 1] <= boxes[:, None, 3]
+    )
+    in_line = (boxes[:, None, 0] <= scene.centres[:, 0]) & (
+        scene.centres[:, 0] <= boxes[:, None, 2]
+    )
+    gaps *= np.where((level_with | in_line) & scene.emphasized, ALIGNED, 1)
+    needed = np.where(
+        scene.emphasized,
+        CLEAR_RATIO * gaps[:, marker, None] + CLEAR_MARGIN * pt,
+        gaps[:, marker, None] + CLEAR_MARGIN * pt,
+    )
+    needed[leaders] = 2 * CLEAR_MARGIN * pt
+    apart = np.hypot(*(scene.centres - centre).T)
+    touching = apart < scene.radii + scene.radii[marker] + CLEAR_MARGIN * pt
+    needed[:, touching & ~scene.emphasized] = -math.inf
+    needed[:, marker] = -math.inf
+    clear = np.all(gaps >= needed, axis=1)
+    # Nor must anything be in the way from the marker to the label: a line,
+    # which would put them on two sides of a frontier, or the body of another
+    # marker, more than its edge. The way to a line starts halfway out of the
+    # marker, so that a line through its middle, such as its own frontier, is
+    # not in the way, but one along its edge is.
+    nearest = np.clip(centre, boxes[:, :2], boxes[:, 2:])
+    way = (nearest - centre) / np.hypot(*(nearest - centre).T)[:, None]
+    rim = centre + (reach(outline, way) + edge)[:, None] * way
+    inner = (centre + rim) / 2
+    across = crosses(inner[rows], nearest[rows], scene.starts, scene.stops)
+    between = segment_distance(rim[rows], nearest[rows], scene.centres)
+    between = between < scene.radii / 2
+    between[:, marker] = False
+    clear &= leaders | ~(across.any(axis=1) | between.any(axis=1))
+
+    # A leader is the shortest line from the label to its marker, as
+    # matplotlib draws it: clipped by the label padded by 2 points of the
+    # figure, and shrunk at both ends. It keeps clear of the lines as a label
+    # does; it may cross one, but not run along one, within 30 degrees, as it
+    # would merge with it.
+    starts = nearest - way * (2 * scene.figure_pt + LEADER_SHRINK * pt)
+    stops = rim + way * LEADER_SHRINK * pt
+    starts[~leaders] = stops[~leaders] = np.nan
+    meets = cuts(starts[rows], stops[rows], scene.areas)
+    sines = np.abs(
+        way[:, None, 0] * scene.directions[:, 1]
+        - way[:, None, 1] * scene.directions[:, 0]
+    )
+    along = count_lines(scene, meets & (sines < 0.5))
+    through = count_lines(scene, meets) - along
+    passing = segment_distance(starts[rows], stops[rows], scene.centres)
+    passing = passing < scene.radii + pt
+    passing[:, marker] = False
+    into = cuts(starts[rows], stops[rows], scene.fixed).sum(axis=1)
+
+    # a soft preference to stay out of the band between the two frontiers
+    costs = costs + in_band(scene, (boxes[:, :2] + boxes[:, 2:]) / 2)
+    if must:
+        # A doubt about the marker named costs as much as leaving the axes or
+        # covering the legend; covering a line or a marker hides data, and
+        # costs more than a leader that crosses a line.
+        costs += (
+            100 * outside
+            + 100 * blocked
+            + 100 * into
+            + 100 * ~clear
+            + 100 * passing.sum(axis=1)
+            + 100 * along
+            + 80 * crossed
+            + 50 * covered[:, scene.emphasized].sum(axis=1)
+            + 10 * covered[:, ~scene.emphasized].sum(axis=1)
+            + 30 * through
+        )
+    else:
+        clean = ~outside & ~covered.any(axis=1) & clear
+        clean &= (blocked == 0) & (crossed == 0)
+        costs = np.where(clean, costs, BIG)
+        # the last position is no position at all, at a cost that grows with
+        # the step, so that the larger steps are named first
+        costs = np.r_[costs, 10 + 10 * math.log2(step)]
+        boxes, spaced, starts, stops = (
+            np.r_[array, np.full((1, array.shape[1]), np.nan)]
+            for array in (boxes, spaced, starts, stops)
+        )
+        leaders = np.r_[leaders, False]
+    return Label(point, marker, must, boxes, spaced, leaders, starts, stops, costs)
+
+
+def clashes(first: Label, second: Label) -> np.ndarray | None:
+    """What the positions of two labels cost each other, or None if they can not meet.
+
+    Two labels must not overlap, nor a line of one cross the other or its line.
+    Between two labels that must be placed these are costs; a label that may
+    be left out must keep clear of all the others.
+    """
+    # the box of everything a label may cover, over all its positions
+    spans = [
+        np.r_[
+            np.nanmin(np.r_[label.spaced[:, :2], label.starts], axis=0),
+            np.nanmax(np.r_[label.spaced[:, 2:], label.stops], axis=0),
+        ]
+        for label in (first, second)
+    ]
+    if not overlaps(*spans):
+        return None
+    # the positions of the first label down the rows, of the second across
+    a, b = (slice(None), None), (None, slice(None))
+    hit = (
+        overlaps(first.spaced[a], second.spaced[b])
+        | (first.leaders[a] & cuts(first.starts[a], first.stops[a], second.spaced[b]))
+        | (second.leaders[b] & cuts(second.starts[b], second.stops[b], first.spaced[a]))
+        | (
+            first.leaders[a]
+            & second.leaders[b]
+            & crosses(
+                first.starts[a], first.stops[a], second.starts[b], second.stops[b]
+            )
+        )
+    )
+    return (100 if first.must and second.must else BIG) * hit
+
+
+def settle(labels: list[Label], seed: int = 0) -> list[int]:
+    """Choose a position for each label, minimising the sum of the costs.
+
+    Each label is placed in turn where it costs the least given the ones
+    placed before it, and then the labels are moved, one at a time, while that
+    lowers the total. This is repeated with the labels in different orders,
+    since the first label of a cluster can not tell what the others need, and
+    the best outcome is kept. The order is shuffled only among the labels that
+    must be placed, which come first; the others follow in the order of
+    `labels`, which is that of their priority.
+
+    Last, a label is tried in each of its other positions, with the labels in
+    its way moved to wherever they cost the least: this finds room for a label
+    that can be placed only if another moves first, which moving one label at
+    a time does not.
+    """
+    clash = {}
+    for i, j in combinations(range(len(labels)), 2):
+        matrix = clashes(labels[i], labels[j])
+        if matrix is not None:
+            clash[i, j], clash[j, i] = matrix, matrix.T
+    partners = defaultdict(list)
+    for i, j in clash:
+        partners[i].append(j)
+
+    def costs(i: int, chosen: list[int]) -> np.ndarray:
+        """The cost of each position of a label, given those of the others."""
+        out = labels[i].costs.copy()
+        for j in partners[i]:
+            if chosen[j] >= 0:
+                out += clash[i, j][:, chosen[j]]
+        return out
+
+    def total(chosen: list[int]) -> float:
+        """The cost of all the labels at these positions."""
+        out = sum(label.costs[a] for label, a in zip(labels, chosen, strict=True))
+        return out + sum(
+            m[chosen[i], chosen[j]] for (i, j), m in clash.items() if i < j
+        )
+
+    must = [i for i, label in enumerate(labels) if label.must]
+    rest = [i for i, label in enumerate(labels) if not label.must]
+    shuffle = random.Random(seed).shuffle
+    best: tuple[float, list[int]] | None = None
+    for _ in range(TRIALS):
+        chosen = [-1] * len(labels)
+        for i in must + rest:
+            chosen[i] = int(np.argmin(costs(i, chosen)))
+        moved = True
+        while moved:
+            moved = False
+            for i in must + rest:
+                options = costs(i, chosen)
+                better = int(np.argmin(options))
+                if options[better] < options[chosen[i]] - 1e-9:
+                    chosen[i], moved = better, True
+        if best is None or total(chosen) < best[0]:
+            best = (total(chosen), chosen)
+        shuffle(must)
+
+    current, chosen = best
+    moved = True
+    while moved:
+        moved = False
+        for i in must + rest:
+            for a in np.flatnonzero(labels[i].costs < BIG / 2):
+                if a == chosen[i]:
+                    continue
+                trial = chosen.copy()
+                trial[i] = a
+                for j in partners[i]:
+                    if clash[i, j][a, trial[j]]:
+                        trial[j] = int(np.argmin(costs(j, trial)))
+                if total(trial) < current - 1e-9:
+                    current, chosen, moved = total(trial), trial, True
+    return chosen
 
 
 def place_labels(
     fig,
     ax,
-    labels: list[tuple[Point, str]],
     fronts: dict[str, list[Point]],
     points: list[Point],
-    end: float,
+    lines: list,
     obstacles: list,
     scale: float,
     **style,
 ) -> None:
-    """Put each release label next to its point, away from the other frontier.
+    """Name the releases of the frontiers next to their markers.
 
-    A label goes above its point if the frontier of the other group is below
-    the point at that date, and below it otherwise, so that no label sits
-    between the two frontiers when it can sit outside. On that side it has a
-    few candidate positions, each with a cost: for being far from the point,
-    for leaving the axes, for covering a frontier line (drawn up to the year
-    `end`), a point, or one of `obstacles` (artists, e.g. the legend). Two
-    labels cost each other for overlapping, and for standing in the opposite
-    order of their points: side by side, or, for two labels on the same side of
-    the same frontier, one over the other with the later one on top.
+    Every point of a frontier may get a label. The two ends of each frontier,
+    and the releases that lowered it `LABEL_STEP` times or more by themselves,
+    must get one, in the least bad position if no position is clean. The others
+    get one only where a clean position is left, the larger steps first: a
+    staircase of small steps, which is what a fast development looks like once
+    enough of its releases are timed, goes without names, while a release with
+    room around it gets its own.
+
+    The positions are all around the marker (`DIRECTIONS`), at a few distances
+    (`GAPS`). A position is clean if the label stays inside the axes, covers
+    none of `lines` (artists), no marker and none of `obstacles` (artists, e.g.
+    the legend), and leaves no doubt about which marker it names: the marker
+    nearest to it must be its own, with every other frontier marker
+    `CLEAR_RATIO` times as far or more, plus `CLEAR_MARGIN`, and nothing in
+    between. A label that must be placed and has no clean position next to its
+    marker may stand farther away (`LEADER_GAPS`), tied to it by a thin line.
+    Among clean positions, the label prefers to be near its marker, to its
+    right, and outside the band between the two frontiers, where it could pass
+    for a mark of either. See `candidates` for the details.
 
     The distances are the ones of a plot with a 10 pt font, times `scale`.
     """
+    scene = make_scene(fig, ax, fronts, points, lines, obstacles, scale)
     renderer = fig.canvas.get_renderer()
-    to_display = ax.transData.transform
-    frame = ax.get_window_extent(renderer)
-    fixed = [artist.get_window_extent(renderer) for artist in obstacles]
-    pt = scale * fig.dpi / 72  # pixels per point of the plot before enlarging
-    markers = [
-        Bbox.from_bounds(*to_display((point.year, point.time_s)), 0, 0).padded(4 * pt)
-        for point in points
-    ]
-    # the segments of the frontiers, which are all horizontal or vertical
-    lines = []
+
+    # the labels, those that must be placed first, then by the size of the step
+    entries = []
     for front in fronts.values():
-        path = [to_display(corner) for corner in corners(front, end)]
-        lines += [
-            Bbox([start, stop]).padded(1.5 * pt) for start, stop in pairwise(path)
-        ]
+        for i, point in enumerate(front):
+            step = front[i - 1].time_s / point.time_s if i else math.inf
+            must = i == len(front) - 1 or step >= LABEL_STEP
+            entries.append((not must, -step, point.year, points.index(point)))
+    labels = []
+    for optional, step, _, marker in sorted(entries):
+        point = points[marker]
+        probe = ax.annotate(label_text(point), (point.year, point.time_s), **style)
+        extent = probe.get_window_extent(renderer)
+        probe.remove()
+        size = (extent.width, extent.height)
+        labels.append(candidates(scene, point, marker, size, not optional, -step))
 
-    # the candidate positions of each label, with what each costs by itself
-    labels = sorted(labels, key=lambda item: item[0].year)
-    options: list[list[tuple[float, tuple[float, ...], dict]]] = []
-    sides = []
-    for point, label in labels:
-        rivals = [front for group, front in fronts.items() if group != point.group]
-        above = all(level(front, point.year) < point.time_s for front in rivals)
-        sides.append((point.group, above))
-        options.append([])
-        for row, dy in enumerate((6, 17, 28, 39)):
-            for column, (dx, ha) in enumerate(
-                ((6, "left"), (-6, "right"), (0, "center"))
-            ):
-                where = {
-                    "xytext": (scale * dx, scale * (dy if above else -dy)),
-                    "ha": ha,
-                    "va": "bottom" if above else "top",
-                }
-                text = ax.annotate(
-                    label,
-                    (point.year, point.time_s),
-                    textcoords="offset points",
-                    **where,
-                    **style,
-                )
-                box = text.get_window_extent(renderer).expanded(1.03, 1.15)
-                text.remove()
-                inside = frame.contains(box.x0, box.y0) and frame.contains(
-                    box.x1, box.y1
-                )
-                cost = (
-                    100 * sum(box.overlaps(other) for other in fixed)
-                    + 100 * (not inside)
-                    + 20 * sum(box.overlaps(line) for line in lines)
-                    + 5 * sum(box.overlaps(marker) for marker in markers)
-                    + row
-                    + 0.1 * column
-                )
-                options[-1].append((cost, tuple(box.extents), where))
-
-    def clash(i: int, a: int, j: int, b: int) -> float:
-        """What two labels cost each other at these positions."""
-        left, bottom, right, top = options[i][a][1]
-        left2, bottom2, right2, top2 = options[j][b][1]
-        later = labels[i][0].year - labels[j][0].year
-        beside = bottom < top2 and bottom2 < top
-        stacked = left < right2 and left2 < right
-        if beside and stacked:
-            return 100
-        if beside and later * (left + right - left2 - right2) < 0:
-            return 50
-        if stacked and sides[i] == sides[j] and later * (bottom - bottom2) > 0:
-            return 10
-        return 0
-
-    def cheapest(i: int, chosen: dict[int, int]) -> tuple[float, int]:
-        """The best position of a label given those of the others, and its cost."""
-        return min(
-            (cost + sum(clash(i, a, j, b) for j, b in chosen.items() if j != i), a)
-            for a, (cost, _, _) in enumerate(options[i])
-        )
-
-    # Place the labels one at a time, each where it costs the least given the
-    # ones already placed; do it in many orders and keep the best outcome,
-    # since the first label of a cluster can not tell what the others need.
-    shuffle = random.Random(0).shuffle
-    order = list(range(len(labels)))
-    best: tuple[float, dict[int, int]] | None = None
-    for _ in range(300):
-        chosen: dict[int, int] = {}
-        total = 0.0
-        for i in order:
-            cost, chosen[i] = cheapest(i, chosen)
-            total += cost
-        if best is None or total < best[0]:
-            best = (total, chosen)
-        shuffle(order)
-
-    for i, a in best[1].items():
-        point, label = labels[i]
+    for label, a in zip(labels, settle(labels), strict=True):
+        if np.isnan(label.boxes[a, 0]):
+            continue
+        point, box = label.point, label.boxes[a]
+        centre = scene.centres[label.marker]
+        arrow = None
+        if label.leaders[a]:
+            # from the point of the label nearest to the marker, to just short
+            # of the outline of the marker
+            nearest = np.clip(centre, box[:2], box[2:])
+            way = (nearest - centre) / math.dist(nearest, centre)
+            short = reach(scene.outlines[label.marker], way)
+            short += scene.edges[label.marker] + LEADER_SHRINK * scene.pt
+            arrow = {
+                "arrowstyle": "-",
+                "color": mpl.rcParams["text.color"],
+                "linewidth": 0.75 * scale,
+                "relpos": tuple((nearest - box[:2]) / (box[2:] - box[:2])),
+                "shrinkA": LEADER_SHRINK * scale,
+                "shrinkB": short / scene.figure_pt,
+            }
         ax.annotate(
-            label,
+            label_text(point),
             (point.year, point.time_s),
+            xytext=(box[:2] - centre) / scene.figure_pt,
             textcoords="offset points",
-            **options[i][a][2],
+            ha="left",
+            va="bottom",
+            arrowprops=arrow,
             **style,
         )
 
@@ -512,8 +1029,9 @@ def main() -> None:
     )
     ax.set_facecolor(SURFACE)
 
-    labels: list[tuple[Point, str]] = []
     fronts: dict[str, list[Point]] = {}
+    # the lines that the labels of the releases must keep clear of
+    lines: list[Line2D] = []
     last_year = max(point.year for point in points)
     # what the time of a group is the time of, beyond growing 200 trees
     names = {
@@ -531,38 +1049,27 @@ def main() -> None:
         # every release, the ones off the frontier pushed back
         for point in members:
             emphasized = point in on_front
+            size, edge = marker_size(point, emphasized)
             ax.plot(
                 point.year,
                 point.time_s,
                 point.marker,
-                markersize=scale * (7.5 if emphasized else 4.5),
+                markersize=scale * size,
                 markerfacecolor=SURFACE if point.extrapolated else color,
                 markeredgecolor=color if point.extrapolated else SURFACE,
-                markeredgewidth=scale
-                * (1.5 if point.extrapolated else 1 if emphasized else 0.5),
+                markeredgewidth=scale * edge,
                 alpha=1.0 if emphasized else 0.35,
                 zorder=3 if emphasized else 2,
             )
 
         # the frontier, as the best time available at each date
-        ax.plot(
+        lines += ax.plot(
             *zip(*corners(front, last_year), strict=True),
             color=color,
             linewidth=2 * scale,
             solid_joinstyle="round",
             zorder=2.5,
         )
-
-        # label the two ends of the frontier and, in between, the releases that
-        # lowered it LABEL_STEP times or more by themselves: a staircase of
-        # small steps, which is what a fast development looks like once enough
-        # of its releases are timed, goes without names
-        for i, point in enumerate(front):
-            ends = i in (0, len(front) - 1)
-            if ends or front[i - 1].time_s / point.time_s >= LABEL_STEP:
-                bare = point.impl in UNVERSIONED
-                label = point.impl if bare else f"{point.impl} {point.version}"
-                labels.append((point, label))
 
         print(f"\n{names[group]} frontier at n = {n:_}, 200 trees:")
         for point in front:
@@ -615,7 +1122,7 @@ def main() -> None:
                 linewidth=0,
                 zorder=1.5,
             )
-            ax.plot(
+            lines += ax.plot(
                 forecast.grid[ahead],
                 median,
                 color=color,
@@ -640,7 +1147,9 @@ def main() -> None:
             path_effects=halo,
         )
     for i, (year, label, color) in enumerate(shown):
-        ax.axvline(year, color=color, linewidth=scale, linestyle="--", zorder=1)
+        lines.append(
+            ax.axvline(year, color=color, linewidth=scale, linestyle="--", zorder=1)
+        )
         # stagger downwards, since these dates can be close to each other
         notes.append(None)
         notes[-1] = ax.annotate(
@@ -760,10 +1269,9 @@ def main() -> None:
     place_labels(
         fig,
         ax,
-        labels,
         fronts,
         points,
-        last_year,
+        lines,
         [legend, *notes],
         scale,
         fontsize=small,
