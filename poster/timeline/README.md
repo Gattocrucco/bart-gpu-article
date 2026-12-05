@@ -249,8 +249,8 @@ Anything else may go to stdout before the last line, or to stderr.
       "date_source": "PyPI upload",
       "stage": 2,
       "configs": [
-        {"name": "exact", "device": "cpu"},
-        {"name": "hist", "device": "cpu"},
+        {"name": "exact", "device": "cpu", "parallel": true},
+        {"name": "hist", "device": "cpu", "parallel": true},
         {"name": "gpu_hist", "device": "gpu"}
       ],
       "default_config": "exact",
@@ -264,6 +264,14 @@ Anything else may go to stdout before the last line, or to stderr.
 - `work_unit`: `"tree"` or `"sweep"` (BART). `work_min` / `work_max` bound the
   work amounts the harness tries; they can be overridden per release or config.
 - `method`: `"boosting"`, `"forest"` or `"bart"`.
+- `parallel`, in each CPU config: whether it runs on more than one thread or
+  process. The harness offers the same `T` threads to every driver, so this is
+  a fact about the release: it is true where the package has threads and the
+  driver hands `T` to it, and for the MPI codes. bartz on CPU counts as
+  parallel, since XLA runs it on its own thread pool, although it keeps
+  little more than one core busy. A package that parallelizes only what the
+  benchmark does not use (chains, cross-validation) is not parallel here. The
+  figure draws the two kinds with different markers.
 - `date`: release date, `YYYY-MM-DD`, with `date_source` saying where it is from.
 - `stage`: 1 for the scouting releases, 2 for the others (see *Which releases*).
 - `status`: `"todo"`, `"ok"` (builds, runs, and passes the sanity check on the
@@ -399,6 +407,11 @@ the font size of the axes on the poster, `--fontsize`, 32 pt by default; the
 labels inside the axes are 0.8 times that. The page has no background around
 the axes, which are white: on the poster, the ticks and the labels of the axes
 are on whatever is under the figure.
+
+The markers tell how a release used the processor: a triangle for one thread
+on CPU, a circle for several (`parallel` in the catalog), a diamond for a
+GPU. The legend names the machines, and the most threads a CPU config was
+offered, from the result files.
 
 The figure names the first and the last release of each frontier, and in
 between the ones that lowered it 1.5 times or more by themselves (`LABEL_STEP`

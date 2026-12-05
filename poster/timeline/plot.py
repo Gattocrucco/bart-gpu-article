@@ -53,7 +53,14 @@ NEUTRAL = "#666666"
 GRID = "#e7e7e7"
 # the background of the axes; the figure has none around them
 SURFACE = "#ffffff"
-MARKERS = {"cpu": "o", "gpu": "D"}
+# a cpu config that runs on one thread has a marker of its own: threads came
+# before the gpus as the way to do several things at once
+MARKERS = {"serial": "^", "cpu": "o", "gpu": "D"}
+# how the legend names the processors, where their full names are long
+SHORT_NAMES = {
+    "Apple M1 Pro": "M1 Pro",
+    "NVIDIA RTX PRO 5000 Blackwell": "Nvidia RTX PRO 5000",
+}
 # how much faster than the best time before it a release must be to get a
 # label, besides the two ends of a frontier
 LABEL_STEP = 1.5
@@ -85,6 +92,13 @@ class Point(NamedTuple):
     year: float
     time_s: float
     extrapolated: bool
+    # whether it ran on several threads or processes; on a gpu, true
+    parallel: bool = True
+
+    @property
+    def marker(self) -> str:
+        """The marker of the kind of processor use: one thread, more, a gpu."""
+        return MARKERS[self.device if self.parallel else "serial"]
 
 
 def magnified(fontsize: float) -> dict[str, float]:
@@ -113,6 +127,23 @@ def format_seconds(seconds: float, _pos=None) -> str:
     return f"{seconds:.1g} s"
 
 
+def load_parallel() -> dict[tuple[str, str, str], bool]:
+    """Read from the catalogs which cpu configs run on more than one thread.
+
+    The keys are (impl, version, config). The results do not say it: the
+    harness offers the same threads to every driver, and whether a release
+    uses them is a fact about the release, written in its catalog.
+    """
+    out = {}
+    for path in sorted((ROOT / "impls").glob("*/releases.json")):
+        for release in json.loads(path.read_text())["releases"]:
+            for config in release["configs"]:
+                if "parallel" in config:
+                    key = (release["impl"], release["version"], config["name"])
+                    out[key] = config["parallel"]
+    return out
+
+
 def load_points(
     path: Path | list[Path], n: int | None, bart_sweeps: int
 ) -> tuple[list[Point], int]:
@@ -125,7 +156,8 @@ def load_points(
     smaller one) is extrapolated linearly in `n` from the sizes it has.
 
     Raises `ValueError` if a timing is not of the release it is filed under,
-    i.e., its driver reported another version.
+    i.e., its driver reported another version, and `KeyError` if the catalog
+    does not say whether a cpu config is parallel.
     """
     # the last record of each (unit, dataset) wins, so that reruns replace the
     # earlier timings. Several files are the parts of one benchmark timed on
@@ -187,6 +219,7 @@ def load_points(
         slot = (record["impl"], record["version"], record["device"])
         slots[slot][record["config"]] = (sweep_s, extrapolated, record)
 
+    catalog = load_parallel()
     points = []
     for (impl, version, device), configs in slots.items():
         record = next(iter(configs.values()))[2]
@@ -198,6 +231,7 @@ def load_points(
                 continue
             time_s = sum(count * configs[name][0] for name, count in recipe.items())
             extrapolated = any(configs[name][1] for name in recipe)
+            used = list(recipe)
             config = " + ".join(f"{count} {name}" for name, count in recipe.items())
         else:
             # a fit is that many sweeps of the fastest config, among those
@@ -205,6 +239,7 @@ def load_points(
             # lack of memory, say) does not win on an extrapolated time
             config = min(configs, key=lambda name: (configs[name][1], configs[name][0]))
             sweep_s, extrapolated, _ = configs[config]
+            used = [config]
             time_s = sweep_s * (bart_sweeps if group == "bart" else 1)
         points.append(
             Point(
@@ -216,22 +251,36 @@ def load_points(
                 year=decimal_year(record["date"]),
                 time_s=time_s,
                 extrapolated=extrapolated,
+                parallel=device == "gpu"
+                or any(catalog[impl, version, name] for name in used),
             )
         )
     return sorted(points, key=lambda point: point.year), n
 
 
-def machines(path: Path | list[Path]) -> str:
-    """Name the processors the timings come from, e.g. for a caption."""
+def hardware(path: Path | list[Path]) -> tuple[dict[str, list[str]], int]:
+    """List the processors the timings come from, and the most threads offered.
+
+    Returns the names of the processors of each device kind (`cpu`, `gpu`),
+    and the largest number of threads the harness gave to a cpu config.
+    """
     paths = [path] if isinstance(path, Path) else path
     names: dict[str, set[str]] = {"cpu": set(), "gpu": set()}
+    threads = 0
     for line in (line for path in paths for line in path.read_text().splitlines()):
         record = json.loads(line)
         if record["status"] == "ok":
             names[record["device"]].add(record["machine"][record["device"]])
+            if record["device"] == "cpu":
+                threads = max(threads, record["threads"])
+    return {device: sorted(found) for device, found in names.items()}, threads
+
+
+def machines(path: Path | list[Path]) -> str:
+    """Name the processors the timings come from, e.g. for a caption."""
     return "; ".join(
-        f"{device.upper()} configs on {' / '.join(sorted(found))}"
-        for device, found in names.items()
+        f"{device.upper()} configs on {' / '.join(found)}"
+        for device, found in hardware(path)[0].items()
         if found
     )
 
@@ -485,7 +534,7 @@ def main() -> None:
             ax.plot(
                 point.year,
                 point.time_s,
-                MARKERS[point.device],
+                point.marker,
                 markersize=scale * (7.5 if emphasized else 4.5),
                 markerfacecolor=SURFACE if point.extrapolated else color,
                 markeredgecolor=color if point.extrapolated else SURFACE,
@@ -636,25 +685,32 @@ def main() -> None:
         )
         for group, color in COLORS.items()
     ]
+    # the kinds of processor use that occur, with the machines they ran on
+    processors, threads = hardware(args.results)
+    on = {
+        device: " / ".join(SHORT_NAMES.get(name, name) for name in found)
+        for device, found in processors.items()
+    }
+    kinds = {
+        "serial": f"CPU, 1 thread ({on['cpu']})",
+        "cpu": f"CPU, up to {threads} threads ({on['cpu']})",
+        "gpu": f"GPU ({on['gpu']})",
+    }
+    occurring = {point.marker for point in points}
     handles += [
         Line2D(
             [],
             [],
             color=NEUTRAL,
-            marker=MARKERS["cpu"],
+            marker=MARKERS[kind],
             linestyle="",
             markersize=7 * scale,
-            label="CPU",
-        ),
-        Line2D(
-            [],
-            [],
-            color=NEUTRAL,
-            marker=MARKERS["gpu"],
-            linestyle="",
-            markersize=7 * scale,
-            label="GPU",
-        ),
+            label=label,
+        )
+        for kind, label in kinds.items()
+        if MARKERS[kind] in occurring
+    ]
+    handles += [
         Line2D(
             [],
             [],
