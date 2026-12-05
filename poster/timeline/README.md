@@ -402,7 +402,9 @@ are on whatever is under the figure.
 
 The figure names the first and the last release of each frontier, and in
 between the ones that lowered it 1.5 times or more by themselves (`LABEL_STEP`
-in `plot.py`).
+in `plot.py`). mpibart goes by its name alone: its code has no version, and
+the "2013" of the catalog is the year of its paper, while the only archive of
+the code that survives is later (see its notes).
 
 The figures go to `poster/timeline/plots/`, which is not in git. `plot.py`
 stops with an error if a timing has `version_ok` false, i.e., its driver

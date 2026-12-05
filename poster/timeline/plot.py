@@ -57,6 +57,10 @@ MARKERS = {"cpu": "o", "gpu": "D"}
 # how much faster than the best time before it a release must be to get a
 # label, besides the two ends of a frontier
 LABEL_STEP = 1.5
+# code that has no version of its own: the one in the catalog is the year of its
+# paper, which the label leaves out, since it would pass for the date of the
+# code that was timed
+UNVERSIONED = {"mpibart"}
 # ticks at durations people read, rather than at powers of ten of a second
 TIME_TICKS = [1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1, 10, 60, 600, 3600, 36000, 86400]
 TIME_TICKS += [10 * 86400, 100 * 86400]
@@ -507,7 +511,9 @@ def main() -> None:
         for i, point in enumerate(front):
             ends = i in (0, len(front) - 1)
             if ends or front[i - 1].time_s / point.time_s >= LABEL_STEP:
-                labels.append((point, f"{point.impl} {point.version}"))
+                bare = point.impl in UNVERSIONED
+                label = point.impl if bare else f"{point.impl} {point.version}"
+                labels.append((point, label))
 
         print(f"\n{names[group]} frontier at n = {n:_}, 200 trees:")
         for point in front:
