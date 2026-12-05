@@ -1058,6 +1058,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         default=[
             ROOT / "results" / "m1pro.jsonl",
             ROOT / "results" / "rtxpro5000.jsonl",
+            ROOT / "results" / "rtxpro5000-2.jsonl",
         ],
     )
     parser.add_argument(

@@ -54,6 +54,9 @@ GRID = "#e7e7e7"
 # the background of the axes; the figure has none around them
 SURFACE = "#ffffff"
 MARKERS = {"cpu": "o", "gpu": "D"}
+# how much faster than the best time before it a release must be to get a
+# label, besides the two ends of a frontier
+LABEL_STEP = 1.5
 # ticks at durations people read, rather than at powers of ten of a second
 TIME_TICKS = [1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1, 10, 60, 600, 3600, 36000, 86400]
 TIME_TICKS += [10 * 86400, 100 * 86400]
@@ -398,9 +401,11 @@ def main() -> None:
         default=[
             ROOT / "results" / "m1pro.jsonl",
             ROOT / "results" / "rtxpro5000.jsonl",
+            ROOT / "results" / "rtxpro5000-2.jsonl",
         ],
         help="result files of the harness; the default is the cpu configs timed"
-        " on the Apple M1 Pro and the gpu ones on the RTX PRO 5000",
+        " on the Apple M1 Pro and the gpu ones on the RTX PRO 5000, which are in"
+        " two files",
     )
     parser.add_argument(
         "-n", type=int, default=None, help="training set size (default: the largest)"
@@ -495,11 +500,13 @@ def main() -> None:
             zorder=2.5,
         )
 
-        # label where an implementation takes the frontier and where it leaves it
+        # label the two ends of the frontier and, in between, the releases that
+        # lowered it LABEL_STEP times or more by themselves: a staircase of
+        # small steps, which is what a fast development looks like once enough
+        # of its releases are timed, goes without names
         for i, point in enumerate(front):
-            first = i == 0 or front[i - 1].impl != point.impl
-            last = i == len(front) - 1 or front[i + 1].impl != point.impl
-            if first or last:
+            ends = i in (0, len(front) - 1)
+            if ends or front[i - 1].time_s / point.time_s >= LABEL_STEP:
                 labels.append((point, f"{point.impl} {point.version}"))
 
         print(f"\n{names[group]} frontier at n = {n:_}, 200 trees:")
