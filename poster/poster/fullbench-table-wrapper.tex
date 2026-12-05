@@ -1,0 +1,29 @@
+% Table 1 of the article by itself, on a page of its own size, for the poster.
+% make-table.sh compiles this beside a copy of article/fullbench-table.tex.
+
+% the size of the text of the table on the poster, in points; make-table.sh
+% defines it before this file is read
+\providecommand{\posterfontsize}{32}
+
+\documentclass[border=1pt]{standalone}
+
+% the typeface of the figures of the poster, the default one of matplotlib;
+% for the Helvetica of the article, replace these two lines with
+% \usepackage{helvet}
+\usepackage[T1]{fontenc}
+\usepackage{DejaVuSans}
+\renewcommand{\familydefault}{\sfdefault}
+
+\usepackage{siunitx}
+\usepackage{booktabs}
+\usepackage{graphicx}
+
+\begin{document}%
+% typeset as in the article: 9 pt text, numbers as text in the current font,
+% narrow gaps between the columns
+\small
+\sisetup{mode=text, reset-text-family=false}%
+\setlength{\tabcolsep}{3pt}%
+% then enlarged as a whole, rules and spacing with the text, like the figures
+\scalebox{\fpeval{\posterfontsize/9}}{\input{fullbench-table}}%
+\end{document}
