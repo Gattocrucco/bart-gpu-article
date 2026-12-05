@@ -14,7 +14,8 @@
       "configs": [
         {
           "name": "default",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": false
         }
       ],
       "default_config": "default",
@@ -127,7 +128,8 @@
       "configs": [
         {
           "name": "default",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": false
         }
       ],
       "default_config": "default",
@@ -208,7 +210,8 @@
       "configs": [
         {
           "name": "default",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": false
         }
       ],
       "default_config": "default",

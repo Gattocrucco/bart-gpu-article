@@ -1,0 +1,48 @@
+Random Jungle 1.2.362 and 2.1.0 (the two files are the same in both), for
+g++ 15 on arm64. init.h: the operators on vectors of vectors call the ones on
+vectors, defined after them, which unqualified lookup at the definition no
+longer finds (two-phase lookup, enforced by g++ since 4.7): declare those
+ahead. FittingFct.h: the SSE check of the classification tree type `-y 5`
+is x86 inline assembly; elsewhere it now reports SSE as missing, which that
+tree type turns into its error 63. Nothing else changed.
+diff -ruN a/src/library/FittingFct.h b/src/library/FittingFct.h
+--- a/src/library/FittingFct.h	2026-12-05 18:10:43
++++ b/src/library/FittingFct.h	2026-12-05 18:16:46
+@@ -964,8 +964,11 @@
+    */
+ 	template<class T>
+ 		static void checkUsabilitySse(DataFrame<T> &data) {
+-			bool hasSSE;
++			bool hasSSE = false;
+ 
++			// x86 only: elsewhere the SSE tree type (classification) is
++			// reported as unusable
++#if defined(__i386__) || defined(__x86_64__)
+ 			// we have to use local numbered labels in asm code
+ 			// because optimize might duplicate code
+ 			// 0f: jump forward to label 0
+@@ -983,6 +986,7 @@
+ 					:"=a"(hasSSE)
+ 					:   
+ 					:); 
++#endif
+ 			if (!hasSSE) {
+ 				throw Exception(ERRORCODE_63);
+ 			}
+diff -ruN a/src/library/init.h b/src/library/init.h
+--- a/src/library/init.h	2026-12-05 18:10:43
++++ b/src/library/init.h	2026-12-05 18:10:43
+@@ -21,6 +21,13 @@
+ #include <cstring>
+ #include "TimeProf.h"
+ 
++// declared ahead of the operators on vectors of vectors that call them
++// (two-phase name lookup, enforced by g++ since 4.7)
++template<class T>
++std::istream& operator>>(std::istream& is, std::vector<T>& tVec);
++template<class T>
++std::ostream & operator<<(std::ostream &os, std::vector<T> &vec);
++
+ // Had to be additionally defined,
+ // because "char" otherwise will not be printed as a number.
+ //overloaded input operator

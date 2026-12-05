@@ -1,4 +1,5 @@
-# randomForest / ranger driver, see ../../README.md. One config: `default`.
+# randomForest / ranger / ipred driver, see ../../README.md. One config,
+# `default`, except for ipred (`bagging` and `nosurrogate`, see below).
 #
 # Settings: `W` trees, mtry 33, node size 5 (nodes with at most 5 cases are
 # not split), bootstrap sample of size n with replacement, no importance, no
@@ -48,6 +49,46 @@ if (args$impl == "randomForest") {
         )
     )
     pred <- predict(fit, data$Xtest, num.threads = args$threads)$predictions
+
+} else if (args$impl == "ipred") {
+    # bagging of rpart regression trees. The library of the release holds
+    # the rpart of its time: load it first, so that ipred gets that one.
+    # Config `bagging`: W trees on bootstrap samples of size n, fully grown
+    # as randomForest grows them (nodes with 5 cases or fewer are not split,
+    # no complexity threshold, rpart's maximum depth), no cross-validation,
+    # surrogate and competitor splits at rpart's defaults (5 and 4); every
+    # split looks at all 100 features. Config `nosurrogate`: the same
+    # without surrogate and competitor splits. No out-of-bag error.
+    # Single-threaded.
+    library(rpart, lib.loc = lib)
+    library(ipred, lib.loc = lib)
+    version <- packageVersion("ipred", lib.loc = lib)
+    rpart_version <- getNamespaceVersion("rpart")
+    split_args <- if (args$config == "nosurrogate")
+        list(maxsurrogate = 0L, maxcompete = 0L) else list()
+    control <- do.call(rpart.control, c(list(
+        minsplit = 6L, minbucket = 1L, cp = 0, xval = 0L, maxdepth = 30L
+    ), split_args))
+    X <- as.data.frame(data$X)
+    Xtest <- as.data.frame(data$Xtest)
+    if (version >= "0.5") {
+        # ipredbagg.numeric grows one extra tree on the whole sample first
+        # (irpart), a fixed cost
+        fit_s <- tl_time(
+            fit <- ipredbagg(data$y, X, nbagg = args$work, control = control,
+                             coob = FALSE, ns = data$n, keepX = FALSE)
+        )
+    } else {
+        # 0.4-0: bootstrap of size n with replacement is hard-wired
+        fit_s <- tl_time(
+            fit <- bagging(data$y, X, nbagg = args$work, coob = FALSE,
+                           control = control)
+        )
+    }
+    pred <- predict(fit, Xtest)
+    tl_report(fit_s, args$work, version, pred, data$ytest,
+              rpart = as.character(rpart_version))
+    quit(save = "no")
 
 } else {
     stop("unknown impl ", args$impl)

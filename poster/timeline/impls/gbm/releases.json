@@ -14,7 +14,8 @@
       "configs": [
         {
           "name": "default",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": false
         }
       ],
       "default_config": "default",
@@ -143,7 +144,8 @@
       "configs": [
         {
           "name": "default",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": false
         }
       ],
       "default_config": "default",
@@ -176,12 +178,57 @@
       "configs": [
         {
           "name": "default",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "default",
       "status": "ok",
       "notes": "CRAN source + patches/gbm3-3.0.2.patch: the R-level check interaction_depth <= 49 raised to 63 (the C++ sizes its node arrays from the depth). gbmt_fit on a data.frame (it fails on a matrix), interaction_depth=63, num_train=n, bag_fraction=1, shrinkage=0.1, min_num_obs_in_node=10, cv_folds=1, keep_gbm_data=FALSE, threads from --threads via gbmParallel(num_threads). Current Rcpp from CRAN in the same library. Same test predictions as gbm 0.6 and 2.3.1 to 15 digits."
+    },
+    {
+      "impl": "bst",
+      "method": "boosting",
+      "version": "0.2",
+      "date": "2011-03-31",
+      "date_source": "CRAN (archive listing 2011-03-31 17:18; DESCRIPTION Date/Publication 2011-03-31 15:18:32, Packaged 2011-03-31, Date 2011-02-12); the first CRAN release",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu",
+          "parallel": false
+        }
+      ],
+      "default_config": "default",
+      "status": "todo",
+      "notes": "Not built on Linux; see mac.",
+      "mac": {
+        "status": "ok",
+        "notes": "Zhu Wang's bst: L2 boosting whose tree learner is an R loop over rpart(). setup-mac.sh bst-0.2 (Homebrew R 4.5.1, Apple clang): one library with bst_0.2.tar.gz (CRAN archive, sha256 7dcf520b3de44bfb478e0e4cc9a546a22b587c1349ad51044612021b6c27623e, unpatched) and rpart 3.1-49 (CRAN archive 2011-03-06, the current rpart on 2011-03-31; 3.1-50 came 2011-04-13; sha256 0ae38fbb62be8682179d3b05442d7bc990fe57f5eae318bd5063b870b12c80e0) + patches/rpart-3.1-49.patch, a src/Makevars only (-DSint=int -DCalloc=R_Calloc -DFree=R_Free -DRealloc=R_Realloc, which R 4.5 headers no longer define, and -std=gnu17: C23 reads the function pointers declared as (*f)() as taking no arguments); rpart code untouched. The driver loads that rpart before bst and reports its version in the result line (field rpart). Call: bst(X, y, family='gaussian', ctrl=bst_control(mstop=W, nu=0.1), control.tree=list(maxdepth=6), learner='tree'), X a matrix with column names. bst hard-wires the rest of the rpart.control of its tree learner, in this release and in 0.3-24: maxdepth from control.tree, cp=0, xval=0, maxsurrogate=0, maxcompete=0, minsplit and minbucket at rpart's defaults (20 and 7). So the trees are grown to depth 6 (at most 64 leaves) without cross-validation and without surrogate or competitor splits, and the asked-for config `nosurrogate` would be the same as `default`: only `default` is listed. Departures: minimum node sizes 20 (split) and 7 (leaf) instead of none; each iteration builds data.frame(cbind(u, X)) and goes through rpart's formula interface (model.frame, an n x p copy per tree), and computes the training loss: all part of the package, not optional. Exact splits (rpart sorts), single-threaded. Same test predictions as bst 0.3-24 with rpart 4.1.19 (rmse equal to 15 digits at n=1e5, W=4 and 12). Version: packageVersion('bst') of the release's library. Rough timings (impls rough.sh, outside the harness, other agents busy on the machine), s per 200 trees: n=1e4 31 (harness smoke, W 128 to 275, rmse 0.785), n=1e5 415 (W 4 and 12: fit_s 9.8 and 26.4). Peak RSS 1.2 GB at n=1e5; about 10-12 GB expected at 1e6 (linear in n: X, data.frame copies, model.frame and rpart's sort indices per iteration), so only on an otherwise idle 16 GB machine."
+      }
+    },
+    {
+      "impl": "bst",
+      "method": "boosting",
+      "version": "0.3-24",
+      "date": "2023-01-06",
+      "date_source": "CRAN (Date/Publication 2023-01-06 18:50:56 UTC); the current release on 2026-12-05",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu",
+          "parallel": false
+        }
+      ],
+      "default_config": "default",
+      "status": "todo",
+      "notes": "Not built on Linux; see mac.",
+      "mac": {
+        "status": "ok",
+        "notes": "setup-mac.sh bst-0.3-24: one library with bst_0.3-24.tar.gz (CRAN, sha256 64d96e13551d35ec32aabaa733bec86dbe8c9ca3f976a34ebbf1f49bb63e49f4, unpatched), rpart 4.1.19 (CRAN archive 2022-10-21, the current rpart on 2023-01-06; 4.1.21 came 2023-10-10; sha256 fe723ed0b5583fae8b40e6fecc29b357229cb11f2339b02a4e4f812926249565, unpatched) and the packages bst imports, current CRAN releases built from source: foreach 1.5.2, doParallel 1.0.17, iterators 1.0.14, gbm 2.3.1 (not used by the gaussian tree learner). Same driver, call and settings as bst 0.2, see there: the rpart.control of the tree learner is still hard-wired (maxdepth from control.tree, cp=0, xval=0, maxsurrogate=0, maxcompete=0, minsplit 20, minbucket 7), so `nosurrogate` would equal `default`. Same test predictions as 0.2. Single-threaded (bst's foreach/doParallel only parallelize cross-validation). Version: packageVersion('bst'), '0.3.24'. Rough timings (as for 0.2), s per 200 trees: n=1e4 44 (harness smoke, W 16 to 120, rmse 0.813), n=1e5 530 (W 4 and 12: fit_s 9.9 and 31.1), slower than 0.2 at both sizes. Peak RSS 1.1 GB at n=1e5; about 10-12 GB expected at 1e6."
+      }
     }
   ]
 }

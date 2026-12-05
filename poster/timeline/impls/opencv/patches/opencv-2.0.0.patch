@@ -1,0 +1,33 @@
+OpenCV 2.0.0 (OpenCV-2.0.0.tar.bz2), applied with patch -p1 in the top
+directory of the tarball. Build fixes only, no change to what the code does:
+- cxoperations.hpp: the atomic add of the reference counters is
+  __sync_fetch_and_add on x86 and PowerPC, and on any other target
+  __gnu_cxx::__exchange_and_add from libstdc++'s <ext/atomicity.h>, which
+  libc++ does not have. arm64 now takes the __sync_fetch_and_add branch too.
+- cxpersistence.cpp: current clang rejects, as an error in C++, an ordered
+  comparison of a pointer with zero, which gcc then accepted as a comparison
+  with the null pointer: `> 0` becomes `!= 0`, the same test.
+
+--- a/include/opencv/cxoperations.hpp
++++ b/include/opencv/cxoperations.hpp
+@@ -56,7 +56,8 @@
+   #if __GNUC__*10 + __GNUC_MINOR__ >= 42
+
+     #if !defined WIN32 && (defined __i486__ || defined __i586__ || \
+-        defined __i686__ || defined __MMX__ || defined __SSE__  || defined __ppc__)
++        defined __i686__ || defined __MMX__ || defined __SSE__  || defined __ppc__ || \
++        defined __aarch64__)
+       #define CV_XADD __sync_fetch_and_add
+     #else
+       #include <ext/atomicity.h>
+--- a/src/cxcore/cxpersistence.cpp
++++ b/src/cxcore/cxpersistence.cpp
+@@ -4370,7 +4370,7 @@
+     if( header_dt )
+         header_size = icvCalcElemSize( header_dt, header_size );
+
+-    if( vtx_dt > 0 )
++    if( vtx_dt != 0 )
+     {
+         src_vtx_size = icvCalcElemSize( vtx_dt, 0 );
+         vtx_size = icvCalcElemSize( vtx_dt, vtx_size );

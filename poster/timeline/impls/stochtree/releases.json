@@ -14,7 +14,8 @@
       "configs": [
         {
           "name": "gfr",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": false
         }
       ],
       "default_config": "gfr",
@@ -35,7 +36,8 @@
       "configs": [
         {
           "name": "gfr",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": false
         }
       ],
       "default_config": "gfr",
@@ -52,11 +54,13 @@
       "configs": [
         {
           "name": "mcmc",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": false
         },
         {
           "name": "gfr",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": false
         }
       ],
       "default_config": "mcmc",
@@ -121,11 +125,13 @@
       "configs": [
         {
           "name": "mcmc",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         },
         {
           "name": "gfr",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "mcmc",

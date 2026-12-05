@@ -14,7 +14,8 @@
       "configs": [
         {
           "name": "exact",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": false
         }
       ],
       "default_config": "exact",
@@ -223,7 +224,8 @@
       "configs": [
         {
           "name": "exact",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": false
         }
       ],
       "default_config": "exact",
@@ -336,7 +338,8 @@
       "configs": [
         {
           "name": "hist",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "hist",
@@ -561,7 +564,8 @@
       "configs": [
         {
           "name": "exact",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "exact",

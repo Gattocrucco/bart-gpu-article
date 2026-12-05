@@ -14,7 +14,8 @@
       "configs": [
         {
           "name": "cpu",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "cpu",
@@ -170,7 +171,8 @@
       "configs": [
         {
           "name": "cpu",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         },
         {
           "name": "gpu",

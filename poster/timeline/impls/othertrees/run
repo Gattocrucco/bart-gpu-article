@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # usage: run <impl> <version> <config> --data DIR --work W --threads T
-# impl is ydf, h2o, thundergbm or pgbrt: each has its own driver bench_<impl>.py
-# and its own environment envs/<impl>-<version>.
+# impl is ydf, h2o, thundergbm, pgbrt or jforests: each has its own driver
+# (bench_<impl>.py, BenchJforests.java) and its own environment
+# envs/<impl>-<version>.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 impl=$1 version=$2 config=$3
@@ -9,6 +10,38 @@ shift 3
 export TL_COMMON="${TL_COMMON:-$here/../../common}"
 
 env="$here/envs/$impl-$version"
+
+# jforests: a Java driver, compiled against the release's jar into the
+# environment whenever it is newer, run on the environment's JDK
+if [ "$impl" = jforests ]; then
+    if [ ! -x "$env/bin/java" ] || [ ! -s "$env/jforests.jar" ]; then
+        echo "no environment of $impl $version, $env is missing: run setup-mac.sh" >&2
+        exit 1
+    fi
+    classes="$env/classes"
+    if [ ! -s "$classes/BenchJforests.class" ] ||
+        [ "$here/BenchJforests.java" -nt "$classes/BenchJforests.class" ]; then
+        mkdir -p "$classes"
+        "$env/bin/javac" -nowarn -d "$classes" -cp "$env/jforests.jar" \
+            "$here/BenchJforests.java" >&2
+    fi
+    threads=1
+    args=("$@")
+    for ((i = 0; i < ${#args[@]} - 1; i++)); do
+        if [ "${args[i]}" = --threads ]; then threads=${args[i + 1]}; fi
+    done
+    # the heap: at most TL_JFORESTS_MEM_GB (default 10 of the 16 GB of the
+    # Mac; fractions allowed). The processor count, which sizes the garbage
+    # collector's threads, is T, as is jforests' own thread pool
+    # (params.num-threads). Out of memory, exit: the threads of jforests' pool
+    # would otherwise keep the JVM alive, idle, until the harness's timeout
+    heap_mb=$(awk -v gb="${TL_JFORESTS_MEM_GB:-10}" 'BEGIN { printf "%d", gb * 1024 }')
+    exec "$env/bin/java" -Xmx"$heap_mb"m -XX:+ExitOnOutOfMemoryError \
+        -XX:ActiveProcessorCount="$threads" \
+        -Djava.awt.headless=true -Dtl.env="$env" -cp "$classes:$env/jforests.jar" \
+        BenchJforests --impl "$impl" --version "$version" --config "$config" "$@"
+fi
+
 python="$env/bin/python"
 # without the environment of that release, fail. TL_FALLBACK=1 instead runs
 # whatever python is on PATH, which times another release under the name of

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # macOS (arm64) counterpart of setup.sh, for the releases built on macOS.
-# usage: setup-mac.sh [impl ...]   (default: pgbrt, h2o and the old h2o below
-# that run)
-# impl is pgbrt, h2o (the latest release) or h2o-<version> (an old one)
+# usage: setup-mac.sh [impl ...]   (default: pgbrt, h2o, the old h2o below
+# that run and jforests)
+# impl is pgbrt, h2o (the latest release), h2o-<version> (an old one) or
+# jforests-<version>
 set -euxo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 cd "$here"
@@ -25,8 +26,31 @@ old_h2o() {  # old_h2o <version> <directory of the release in the bucket>
     unzip -p "$zip" "h2o-$1/h2o.jar" > "$env/h2o.jar"
 }
 
+# jforests (driver BenchJforests.java): the release jar, unmodified, checked
+# against its published SHA-1, next to a JDK 8 (conda-forge's Zulu build,
+# native arm64; the jars target Java 5) in a micromamba env. `run` compiles
+# the driver against the jar into envs/jforests-<version>/classes.
+jforests() {  # jforests <version> <URL of the jar> <its SHA-1>
+    local env=envs/jforests-$1 jar=$scratch/jforests-$1.jar
+    rm -rf "$env"
+    micromamba create -y -p "$here/$env" --override-channels -c conda-forge openjdk=8.0.514
+    [ -s "$jar" ] || curl -fsSL --retry 3 -o "$jar" "$2"
+    test "$(shasum -a 1 "$jar" | cut -d' ' -f1)" = "$3"
+    cp "$jar" "$env/jforests.jar"
+    mkdir -p "$env/classes"
+    "$env/bin/javac" -nowarn -d "$env/classes" -cp "$env/jforests.jar" BenchJforests.java
+}
+# the downloads of the Google Code archive, with the SHA-1s it lists
+gcode=https://storage.googleapis.com/google-code-archive-downloads/v2/code.google.com/jforests
+# the jar of the last release in the git repository, whose later commits
+# change only the README
+github=https://raw.githubusercontent.com/yasserg/jforests/9884e157ce50f07826b4d86b1872309f9c291307
+
 build() {
     case "$1" in
+    jforests-0.0.1) jforests 0.0.1 $gcode/jforests-0.0.1.jar c5bd071d7028cfe0ca486a765a053808b0f76ce7 ;;
+    jforests-0.3) jforests 0.3 $gcode/jforests-0.3.jar 0e8441d9413c8c8d0d765d8b9478db57623b8528 ;;
+    jforests-0.5) jforests 0.5 $github/releases/jforests-0.5.jar 4a77b176e659f6571103dfab6058609675b6de3e ;;
     h2o)
         # as in setup.sh. Java: the system's JDK (25 on this Mac), which
         # h2o-py finds on its own
@@ -78,7 +102,7 @@ build() {
 }
 
 if [ $# -eq 0 ]; then
-    set -- pgbrt h2o
+    set -- pgbrt h2o jforests-0.0.1 jforests-0.3 jforests-0.5
     for version in 2.0.1.2 2.2.0.1 2.6.0.12 2.8.6.2 3.0.0.7 3.4.0.1 3.6.0.2 3.6.0.9 \
         3.8.0.1 3.8.1.1 3.8.1.4 3.8.2.1 3.8.2.5 3.10.0.10 3.10.1.2 3.10.4.5; do
         set -- "$@" "h2o-$version"

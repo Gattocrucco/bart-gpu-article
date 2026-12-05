@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# usage: run <impl> <version> <config> --data DIR --work W --threads T
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+impl=$1 version=$2 config=$3
+shift 3
+export TL_COMMON="${TL_COMMON:-$here/../../common}"
+env=$here/envs/$impl-$version
+
+# without the environment of that release, fail (no TL_FALLBACK: there is no
+# installed OpenCV to fall back to)
+case $version in
+2.* | 1.*)
+    # the driver compiled with the sources of that release (setup-mac.sh)
+    if [ ! -x "$env/bin/bench" ]; then
+        echo "no environment of $impl $version, $env/bin/bench is missing: run setup-mac.sh" >&2
+        exit 1
+    fi
+    exec "$env/bin/bench" --impl "$impl" --version "$version" --config "$config" "$@"
+    ;;
+*)
+    # the PyPI wheel of the latest release
+    if [ ! -x "$env/bin/python" ]; then
+        echo "no environment of $impl $version, $env/bin/python is missing: run setup-mac.sh" >&2
+        exit 1
+    fi
+    exec "$env/bin/python" "$here/bench_latest.py" --impl "$impl" --version "$version" \
+        --config "$config" "$@"
+    ;;
+esac

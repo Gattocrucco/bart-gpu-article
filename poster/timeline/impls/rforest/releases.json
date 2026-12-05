@@ -14,7 +14,8 @@
       "configs": [
         {
           "name": "default",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": false
         }
       ],
       "default_config": "default",
@@ -47,7 +48,8 @@
       "configs": [
         {
           "name": "default",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": false
         }
       ],
       "default_config": "default",
@@ -200,7 +202,8 @@
       "configs": [
         {
           "name": "default",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": false
         }
       ],
       "default_config": "default",
@@ -349,12 +352,113 @@
       "configs": [
         {
           "name": "default",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "default",
       "status": "ok",
       "notes": "CRAN source, unpatched; current Rcpp and RcppEigen from CRAN in the same library. x/y matrix interface, num.trees=W, mtry=33, min.node.size=5 (nodes with <= 5 cases are not split, as randomForest's nodesize), min.bucket default 1, replace=TRUE, sample.fraction=1, importance='none', oob.error=FALSE, num.threads from --threads."
+    },
+    {
+      "impl": "randomjungle",
+      "method": "forest",
+      "version": "1.2.362",
+      "date": "2011-09-13",
+      "date_source": "No dated announcement found. The source of 1.2.362 survives only as the first commit of github.com/insilico/randomjungle (2011-11-14, 'Initial commit of RJ based on upstream version 1.2.362'), a configured and tested release tree: its test outputs tests/*.verbose, written by rjungle 1.2.362, start 'Tue Sep 13 23:54:06 2011' (the date used); its manual randomjungle.info, built for 1.2.362, is dated 22 January 2011. To check by hand: the download page of randomjungle.com in the Wayback Machine (not reachable from here on 2026-12-05).",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "default",
+      "status": "todo",
+      "notes": "Not built on Linux; see mac.",
+      "mac": {
+        "status": "ok",
+        "notes": "Random Jungle (Schwarz, Koenig, Ziegler, Bioinformatics 2010), the command-line program rjungle, C++ with OpenMP over trees. SOURCE: commit 681bae667418076b1948dc46e42b0e644f5293b4 of github.com/insilico/randomjungle (Nick Davis, 2011-11-14, 'Initial commit of RJ based on upstream version 1.2.362'): the upstream release tree, configured and built on a Linux box (it holds that build's src/library/config.h, version 1.2.362, and test outputs of 2011-09-13), plus a Mac addendum to README and a top-level configure/config.h regenerated without svn (version '1.2.'). The 18 later commits of the fork (2011-11 to 2013-04, Nick Davis, Bill White) are not built: they rework autotools, delete generated files, and in the code add an unused accessor RJungleCtrl::getOobPredAcc, a debug-only data dump, an #ifdef HAVE_MPI around MPI code, a fix of a void function returning a value (INode::setClassifier), an #include <string>, a Windows-only include guard, and switch off TimeProf (already off without --enable-timeprof). The upstream 1.2.362 tarball itself was not found (the Luebeck page now offers only 2.1.0). BUILD (setup-mac.sh randomjungle-1.2.362): git archive of that commit into envs/randomjungle-1.2.362/src; the libraries of configure.ac from conda-forge with micromamba in the same env: boost-cpp 1.78.0 (headers only; the last Boost that compiles as C++98), gsl 2.8 (linked statically with GSL's own libgslcblas, so no BLAS and no second OpenMP runtime gets loaded), libxml2 2.12.7, zlib 1.3.2 (static). Compiled without autotools/libtool, with the flags of configure.ac and the Makefile.am files: Homebrew GCC 15.2.0 g++-15 -std=gnu++98 -fpermissive -O2 -g0 -Wall -D__NOPLUGIN__ -fopenmp (gnu++98: the default dialect of the g++ 4.x it was written for; -fpermissive: g++ 15 otherwise rejects template code that g++ 4.x accepted), gcc-15 -g -O2 for its lr C library, gfortran -g -O2 -fallow-argument-mismatch for mvtfortran.f (used by conditional inference trees only); linked with GCC's libgomp, Homebrew libstdc++ and libgfortran. The config.h of the original build (src/library/config.h) replaces the regenerated top-level one. The top source directory is a quote-only include path: its VERSION file would shadow <version> on the case-insensitive file system. patches/randomjungle.patch: forward declarations of two stream operators in init.h (two-phase lookup) and the x86 cpuid assembly of the SSE check of the classification tree type -y 5 skipped off x86; the algorithm is untouched. VERSION: the driver runs rjungle --version, which prints the PACKAGE_VERSION of that config.h, '1.2.362' (the XML forest it writes says 'created by randomJungle 1.2.362' too). DRIVER bench_rj.R: writes y and X to a space-delimited text file with a header (%.9g: the datasets hold float32 values, which 9 digits tell apart, so the order of the values and the trees are those of the binary files; the doubles rjungle reads differ from them by under 1e-8 relative) and runs rjungle -f train.dat -D y -y 3 -t W -m 33 -l 6 -U T -w 2. -y 3: CART regression trees (numeric y and x); -m 33 variables per node, drawn by gsl_ran_choose; -l 6: a node with fewer than 6 distinct cases is a leaf, i.e. nodes with 5 or fewer are not split as with randomForest's nodesize 5, but rjungle counts the distinct rows of the bootstrap sample, each weighted by its count, where randomForest counts the draws; nodes are also leaves when pure or when no split improves; maxtreedepth 15000 (default). Defaults that are the settings: bootstrap of n draws with replacement, seed 1 (-z), double precision (-M 0). Defaults that cannot be switched off: the intrinsic importance (-i 1, a sum per split) and the out-of-bag accuracy after growing. -w 2 saves the forest as XML, needed to predict; writing it grows with W (97 kB per tree at n=1e4, 1.0 MB at 1e5, so about 10 MB at 1e6). fit_s = writing the text file + the whole rjungle run (reading the file, growing, out-of-bag accuracy, writing the XML); the result line also has write_s and rjungle_s. Writing the text file takes 0.8-0.9 s at n=1e4 and 10.5-10.8 s at 1e5 (122 MB), about 2 minutes and 1.2 GB of disk in R's temporary directory expected at 1e6 (fixed costs, subtracted by the harness; the file is deleted after the run). Predicting reads the XML in R: a few seconds per 30 trees at 1e5, not timed but within the harness's timeout. Test predictions: rjungle -P (predict from a saved forest) takes the most frequent tree output, a class vote, for regression forests too (also in 2.1.0), so the driver reads the XML forest and averages the trees itself, walking them as CmplFct::classifyT2 does; the XML stores split values with 6 significant digits, as rjungle -P uses them. The trees are identical to those of 2.1.0 (same test predictions to 15 digits at n=1e4 and 1e5). TIMINGS (rough.sh, outside the harness, other agents busy on the machine), s per 200 trees, 6 threads: n=1e4 5.6 (W 40 and 200: fit_s 2.52 and 6.97; the harness smoke gave 6.2), n=1e5 83 (W 6 and 30: fit_s 18.2 and 28.1, of which rjungle 7.4 and 17.6; rmse 0.898 at W=30). rjungle used the 6 threads (user time 2.3 times the wall time of the whole driver at 1e5, W=30). Peak RSS, summed over R and rjungle: 0.26 GB at n=1e4, 0.76 GB at 1e5 (0.71 at W=6); about 6-7 GB expected at 1e6 (the driver frees R's copy of X before rjungle starts)."
+      }
+    },
+    {
+      "impl": "randomjungle",
+      "method": "forest",
+      "version": "2.1.0",
+      "date": "2013-04-22",
+      "date_source": "Build date of the official 2.1.0 binaries (rjungle-bin-pkg-2.1.0-x86_64-pc-linux-gnu: bin/rjungle, NEWS and VERSION dated 2013-04-22; GCC 4.6.3, version string 2.1.0), on the Luebeck page https://www.imbs.uni-luebeck.de/forschung/software/details (server dates are of a 2023 migration).",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "default",
+      "status": "todo",
+      "notes": "Not built on Linux; see mac.",
+      "mac": {
+        "status": "ok",
+        "notes": "SOURCE: https://www.imbs.uni-luebeck.de/fileadmin/files/Software/randomjungle/randomjungle-2.1.0.tar_.gz (sha256 9c78f3767e3e700f7b3bad5b5a785b12355713e7c455d1b90e47510686cb8889, checked by setup-mac.sh), the only Random Jungle source the institute still offers. It is a snapshot later than the 2.1.0 binaries: VERSION 2.1.0 of 2013-04-22, but sources edited until 2013-08-13 (probability prediction for classification, J. Kruppa) and COPYING/ChangeLog added 2015-01-07; its configure script (2013-01-14) still says 2.0.0. NEWS from 1.2.362 to 2.0.0: 1.2.363 'Center function of regression trees' (the median-to-mean change of getCenter, which nothing calls), 1.3.0 'Prediction of regression random forests' and default -l 5 for regression, 2.0.0 probability estimation and deterministic forests. BUILD (setup-mac.sh randomjungle-2.1.0): as 1.2.362 (same conda-forge libraries, same GCC 15 flags, same patches/randomjungle.patch: the two patched files are identical in both releases), but the tarball has no config.h: setup-mac.sh writes it from config.h.in with the definitions of 1.2.362's config.h and the version of the VERSION file, 2.1.0, as configure.ac would after autoreconf and as the official binaries report. VERSION: rjungle --version prints '2.1.0'. DRIVER and settings: those of 1.2.362 (bench_rj.R, see there), including the driver's own averaging of the trees for the test predictions (rjungle -P still votes). Same trees as 1.2.362: same test predictions to 15 digits at n=1e4 and 1e5. TIMINGS (rough.sh, as for 1.2.362), s per 200 trees, 6 threads: n=1e4 5.8 (W 40 and 200: fit_s 2.42 and 7.05; harness smoke 5.0), n=1e5 74 (W 6 and 30: fit_s 17.5 and 26.4, of which rjungle 6.9 and 15.8), the same as 1.2.362 within the noise. Peak RSS 0.26 GB at n=1e4, 0.74 GB at 1e5; about 6-7 GB expected at 1e6."
+      }
+    },
+    {
+      "impl": "ipred",
+      "method": "forest",
+      "version": "0.4-0",
+      "date": "2002-03-29",
+      "date_source": "CRAN archive listing (ipred_0.4-0.tar.gz 2002-03-29 09:32; DESCRIPTION Date 2002/03/26); the first CRAN release",
+      "stage": 2,
+      "work_min": 2,
+      "configs": [
+        {
+          "name": "bagging",
+          "device": "cpu",
+          "parallel": false
+        },
+        {
+          "name": "nosurrogate",
+          "device": "cpu",
+          "parallel": false
+        }
+      ],
+      "default_config": "bagging",
+      "status": "todo",
+      "notes": "Not built on Linux; see mac.",
+      "mac": {
+        "status": "ok",
+        "notes": "Peters and Hothorn's ipred: bagging of rpart regression trees, an R loop over rpart(), so its speed is rpart's. setup-mac.sh ipred-0.4-0 (Homebrew R 4.5.1, Apple clang): one library with ipred_0.4-0.tar.gz (CRAN archive, sha256 48750cfe139eb7c3feaebe59f671c3e1de4e6241f6666f7a66872f8e30f57f11) + patches/ipred-0.4-0.patch (a NAMESPACE, required since R 3.0; code untouched), rpart 3.1-5 (CRAN archive 2002-01-18, the current rpart on 2002-03-29; 3.1-6 came 2002-04-28; sha256 c4ec062211af338929ce860dd87c58f27ef1d40b89531a8c6dee5085e90774b5) + patches/rpart-3.1-5.patch (a NAMESPACE and a src/Makevars: -DSint=int -DCalloc=R_Calloc -DFree=R_Free -DRealloc=R_Realloc, which R 4.5 headers no longer define, and -std=gnu17, since C23 reads the function pointers declared as (*f)() as taking no arguments; C code untouched; man/ removed, its Rd files do not parse with current R), and mlbench 2.1-11 (current CRAN; data sets, a Depends of 0.4-0, unused). The driver loads that rpart before ipred and reports its version in the result line (field rpart). Call: bagging(y, as.data.frame(X), nbagg=W, coob=FALSE, control=rpart.control(minsplit=6, minbucket=1, cp=0, xval=0, maxdepth=30)): W trees on bootstrap samples of size n with replacement (hard-wired), each through rpart's formula interface on X[indx,] (a model frame per tree, part of the package); trees fully grown as randomForest grows them (a node with 5 cases or fewer is not split, leaves of 1 case allowed, no complexity threshold), depth capped at rpart's maximum 30 (one tree at n=1e4: 3157 leaves, depth 27; at 1e5, with rpart 4.1.27: 31810 leaves, depth 30, so the cap binds from about 1e5 on and more so at 1e6, a departure from fully grown trees); surrogate and competitor splits at rpart's defaults (maxsurrogate 5, maxcompete 4, usesurrogate 2). Config `nosurrogate`: the same with maxsurrogate=0, maxcompete=0 (same trees, at n=1e4 identical to the 4.1.27 ones). Departures from the forest settings: every split looks at all 100 features (bagging, not mtry 33); no out-of-bag error (coob=FALSE). Single-threaded. predict.bagging averages the trees. Version: packageVersion('ipred') of the release's library, '0.4.0'. Rough timings (harness smoke at 1e4, rough.sh at 1e5, other agents busy on the machine), s per 200 trees: bagging 879 at n=1e4 (W 2 to 8, rmse 0.981), 102,000 at 1e5 (W 1 and 2: fit_s 533 and 1044, i.e. 512 s per tree); nosurrogate 333 at 1e4 (W 2 to 16, rmse 0.950), 46,600 at 1e5 (W 1 and 3: fit_s 223 and 689, i.e. 233 s per tree, 140 times the time at 1e4: the cost per tree of rpart 3.1-5 grows about as n^2 here). One tree of rpart 3.1-5 at n=1e4: 4.7 s with surrogates, 1.6 s without; rpart 4.1.27 grows the same tree (same leaves, nodes, depth) in 0.52 and 0.33 s. Peak RSS at n=1e5: 0.78 GB (nosurrogate, W=1), 0.92 GB (W=3), 0.80 GB (bagging, W=1), 1.30 GB (bagging, W=2); a stored tree takes 2.2 MB at n=1e4 (object.size, without surrogates), so memory grows little with W; about 8 GB expected at 1e6. At 1e6 a tree should take several hours (n^2: about 6 h without surrogates, more with them): extrapolate from 1e4 and 1e5 rather than time it."
+      }
+    },
+    {
+      "impl": "ipred",
+      "method": "forest",
+      "version": "0.9-16",
+      "date": "2026-08-22",
+      "date_source": "CRAN (Date/Publication 2026-08-22 15:50:18 UTC); the current release on 2026-12-05",
+      "stage": 2,
+      "work_min": 2,
+      "configs": [
+        {
+          "name": "bagging",
+          "device": "cpu",
+          "parallel": false
+        },
+        {
+          "name": "nosurrogate",
+          "device": "cpu",
+          "parallel": false
+        }
+      ],
+      "default_config": "bagging",
+      "status": "todo",
+      "notes": "Not built on Linux; see mac.",
+      "mac": {
+        "status": "ok",
+        "notes": "setup-mac.sh ipred-0.9-16: one library with ipred_0.9-16.tar.gz (CRAN, sha256 8ad3a28abb63e3918fd83b153be0a2973d7576ac5e4819473a9c623dcf0d9303, unpatched), rpart 4.1.27 (CRAN 2026-03-27, the current one; sha256 3183552d74f02749a70e2b989591c561ca0f7c146034f415748acc8480ca4050, unpatched; it masks R's own rpart 4.1.24) and prodlim, which ipred imports, with its dependencies, current CRAN releases built from source on 2026-12-05 (prodlim 2026.03.11, data.table 1.18.6.1, lava 1.11, Rcpp 1.1.2, future 1.83.0, ggplot2 4.0.5 and others; MASS, survival, nnet, class are R's own). Call: ipredbagg(y, as.data.frame(X), nbagg=W, control=<as for 0.4-0>, coob=FALSE, ns=n, keepX=FALSE), i.e. ipredbagg.numeric through irpart: bootstrap samples of size n with replacement when nbagg > 1 (nbagg = 1 takes the rows as they are, hence work_min 2), and one extra tree on the whole sample first (a fixed cost). Same control, configs and departures as 0.4-0 (all 100 features at every split, no out-of-bag error, depth capped at 30, reached at n=1e5), see there. Single-threaded. Memory: irpart evaluates rpart's call with the bootstrap data frame inlined, so each stored tree keeps a copy of its sample in $call (8.4 of 10.7 MB per tree at n=1e4, measured with object.size), about 0.1 GB per tree at 1e5 and 1 GB per tree at 1e6: at 1e6 only a handful of trees fit in 16 GB. Version: packageVersion('ipred'), '0.9.16'. Rough timings (as for 0.4-0), s per 200 trees: bagging 100 at n=1e4 (W 16 to 63, rmse 0.919), 4230 at 1e5 (W 4 and 12: fit_s 142 and 312, rmse 0.917 at W=12); nosurrogate 67 at 1e4 (W 16 to 81, rmse 0.912), 3770 at 1e5 (W 4 and 12: fit_s 86 and 237). So about 21 and 19 s per tree at 1e5, 40-60 times the time at 1e4 for 10 times the rows: rpart's cost per tree grows about as n^1.7 here, and a tree at 1e6 should take of the order of 15-20 minutes. Peak RSS at n=1e5: 1.2 GB at W=4 and 2.1 GB at W=12 (bagging), 0.9 and 1.3 GB (nosurrogate); at 1e6 about 8 GB plus about 1 GB per tree (see Memory): time W=1 and 2 or 3 at most."
+      }
     }
   ]
 }

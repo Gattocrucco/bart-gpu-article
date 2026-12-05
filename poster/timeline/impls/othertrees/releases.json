@@ -14,7 +14,8 @@
       "configs": [
         {
           "name": "exact",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "exact",
@@ -35,11 +36,13 @@
       "configs": [
         {
           "name": "exact",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         },
         {
           "name": "hist",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "exact",
@@ -56,7 +59,8 @@
       "configs": [
         {
           "name": "hist",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "hist",
@@ -77,7 +81,8 @@
       "configs": [
         {
           "name": "hist",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "hist",
@@ -98,7 +103,8 @@
       "configs": [
         {
           "name": "hist",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "hist",
@@ -119,7 +125,8 @@
       "configs": [
         {
           "name": "hist",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "hist",
@@ -140,7 +147,8 @@
       "configs": [
         {
           "name": "hist",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "hist",
@@ -161,7 +169,8 @@
       "configs": [
         {
           "name": "hist",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "hist",
@@ -182,7 +191,8 @@
       "configs": [
         {
           "name": "hist",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "hist",
@@ -203,7 +213,8 @@
       "configs": [
         {
           "name": "hist",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "hist",
@@ -224,7 +235,8 @@
       "configs": [
         {
           "name": "hist",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "hist",
@@ -245,7 +257,8 @@
       "configs": [
         {
           "name": "hist",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "hist",
@@ -266,7 +279,8 @@
       "configs": [
         {
           "name": "hist",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "hist",
@@ -287,7 +301,8 @@
       "configs": [
         {
           "name": "hist",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "hist",
@@ -308,7 +323,8 @@
       "configs": [
         {
           "name": "hist",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "hist",
@@ -329,7 +345,8 @@
       "configs": [
         {
           "name": "hist",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "hist",
@@ -350,7 +367,8 @@
       "configs": [
         {
           "name": "hist",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "hist",
@@ -371,7 +389,8 @@
       "configs": [
         {
           "name": "hist",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "hist",
@@ -392,7 +411,8 @@
       "configs": [
         {
           "name": "hist",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "hist",
@@ -413,7 +433,8 @@
       "configs": [
         {
           "name": "hist",
-          "device": "cpu"
+          "device": "cpu",
+          "parallel": true
         }
       ],
       "default_config": "hist",
@@ -444,6 +465,72 @@
       "default_config": "gpu_hist",
       "status": "ok",
       "notes": "TGBMRegressor, uv venv Python 3.10 (--exclude-newer 2022-09-14: scikit-learn 1.1.2, numpy 1.23.3). The py3-none-any wheel bundles libthundergbm.so built for CUDA 11: it needs libcusparse.so.11, taken from the nvidia-cusparse-cu11 wheel through LD_LIBRARY_PATH in `run`, and it contains only sm_52 cubins plus PTX, which the driver JIT-compiles for sm_86 on first use (~40 s with one thread); `run` points CUDA_CACHE_PATH to a private cache that setup.sh fills. Runs on the GPU (seen in nvidia-smi; the package has no CPU path). gpu_hist = tree_method 'hist' (what the default 'auto' picks for p=100), gpu_exact = 'exact'. depth=6 (levels of splits), learning_rate=0.1 (default 1), max_num_bin=255, no column sampling, no bagging; lambda=1, gamma=1, min_child_weight=1 left at their defaults. Dense X goes through scipy CSR as the wrapper requires (inside fit_s). The package has no __version__: version is that of the installed distribution (importlib.metadata). On a Blackwell card (RTX PRO 5000, RTX 5060 Ti): runs; the one-time compile of its GPU code takes about 8 minutes there, done by setup.sh."
+    },
+    {
+      "impl": "jforests",
+      "method": "boosting",
+      "version": "0.0.1",
+      "date": "2011-09-01",
+      "date_source": "Google Code archive, downloads page (release date of jforests-0.0.1.jar, 2011-09-01 23:17 UTC); also the first commit of the git repository",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh jforests-0.0.1. jforests-0.0.1.jar from the Google Code archive of the project (storage.googleapis.com/google-code-archive-downloads/v2/code.google.com/jforests/jforests-0.0.1.jar), SHA-1 c5bd071d7028cfe0ca486a765a053808b0f76ce7 as listed in the archive's downloads page, unmodified (bundles jopt-simple; its code matches the first commit of github.com/yasserg/jforests, 2011-09-01). JDK: conda-forge openjdk 8.0.514 (Zulu 8.98, native arm64) in a micromamba env (the jars are Java 5 bytecode; in a one-off run on the system's JDK 25, 0.3 took 0.28 s per tree at n=1e5 against 0.32, within the noise of these timings). Driver BenchJforests.java, compiled by `run` against the release's jar, run as java -Xmx10g (TL_JFORESTS_MEM_GB) -XX:ActiveProcessorCount=T. Config hist: jforests' GradientBoosting of RegressionTrees (its learning.algorithm GradientBoosting-RegressionTree: each tree fits the residuals, i.e. squared error; not LambdaMART), with boosting.num-trees=W, boosting.learning-rate=0.1 (default 1), trees.num-leaves=64 (default 50) and params.num-threads=T (default: all processors; the features are split into T chunks, each building its histograms and finding its best split in a thread pool). The rest at the release's defaults: no row or feature sampling (boosting.sub-sampling and trees.feature-sampling 1), leaves of at least 0.25% of the training rows (trees.min-instance-percentage-per-leaf: 25 rows at n=1e4, 250 at 1e5, 2500 at 1e6), leaf outputs capped at 100, no randomized splits, seed 1. Departures from the settings: the trees grow best-first to 64 leaves with no depth limit, because jforests has none; and the bins. jforests has no option for the number of bins: its generate-bin pipeline (FeatureAnalyzer, DiscreteSparseTextFileGenerator, BinaryFileGenerator) rescales each feature linearly from [min, max] to the integers 0..32766 and makes one bin per distinct integer. The driver does the same in memory from the raw float64 files (min and max of the training set; the test set rescaled with them) instead of through SVMlight text files: 8693 bins per feature at n=1e4, 31307 at 1e5, at most 32767, against the 255/256 of the settings. Checked against jforests' own Runner --cmd=generate-bin on an SVMlight file of the n=1e4 training set: the same bins and bin boundaries for all 100 features, in all three releases. That check needed zero targets: jforests' text reader parses the label as an integer (Integer.parseInt; ranking relevances and class labels), so its command-line tools cannot train on real-valued targets at all, while its classes, which the driver calls directly, work in doubles (Dataset.targets, the residuals of GradientBoosting). Each of the 64 leaves gets its own histograms (count, weighted count and sum of targets per bin and feature, 20 bytes each), allocated once and reused: about 4 GB from n=1e5 on, which sets the memory, and the bins also cost time (clearing, subtracting and scanning 32767 bins per feature and node) that does not grow with n. No validation set, hence no early stopping and no evaluation during training: 0.0.1 and 0.3 throw a NullPointerException without one (in GradientBoosting.preprocess, the one place that does not check for it), so the driver subclasses GradientBoosting with the check that upstream added in 2014 (commit 0a32f85, in 0.5); the jars are unmodified. The driver checks that the ensemble has W trees and reports their largest number of leaves (64). fit_s: the binning and the training; test predictions with LearningUtils.updateScores on the binned test set. Version: the jars carry none that tells the releases apart (0.0.1 and 0.3 both have pom.properties 0.0.1-SNAPSHOT), so the driver looks the SHA-1 of the loaded jar up in its table of the published ones, after checking that it was loaded from the release's env. Rough timings (s per 200 trees, from two work amounts, on a machine shared with other jobs): 19.9 at n=1e4 (W 50 and 250), 61 at n=1e5 (W 10 and 60; 42 in an earlier, busier run, W 10 and 40). Peak RSS at n=1e5 with -Xmx10g: 4.1 to 4.7 GB. Memory: the heap needs about 4.5 GB at n=1e5 (-Xmx4.4g ran, slowly; -Xmx4.5g once ran out), almost all of it the histograms (64 leaves x 100 features x 31307 bins x 20 bytes = 4.0 GB), which reach at most 4.2 GB (32767 bins) whatever n: about 5.5 GB of heap at n=1e6 with the raw data (0.8 GB, during the binning) and the bins (0.2 GB), so the default -Xmx10g is enough. `run` passes -XX:+ExitOnOutOfMemoryError: out of memory, the threads of jforests' pool otherwise keep the JVM alive, idle. On this data the three releases build the same model (the same test RMSE at every W)."
+      }
+    },
+    {
+      "impl": "jforests",
+      "method": "boosting",
+      "version": "0.3",
+      "date": "2011-11-23",
+      "date_source": "Google Code archive, downloads page (release date of jforests-0.3.jar, 2011-11-23 06:24 UTC)",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh jforests-0.3. jforests-0.3.jar from the Google Code archive of the project (storage.googleapis.com/google-code-archive-downloads/v2/code.google.com/jforests/jforests-0.3.jar), SHA-1 0e8441d9413c8c8d0d765d8b9478db57623b8528 as listed in the archive's downloads page, unmodified ('Important bug fix' after 0.2 of the day before). Its TreeLearner, Histogram and RegressionHistogram differ from 0.0.1's (compared by javap; the histogram changes are debugging output: an empty line on stdout when a subtracted count would go negative or a leaf is empty), code that is in no commit of the git repository. On this data it builds the same models as 0.0.1. JDK: conda-forge openjdk 8.0.514 (Zulu 8.98, native arm64) in a micromamba env (the jars are Java 5 bytecode; in a one-off run on the system's JDK 25, 0.3 took 0.28 s per tree at n=1e5 against 0.32, within the noise of these timings). Driver BenchJforests.java, compiled by `run` against the release's jar, run as java -Xmx10g (TL_JFORESTS_MEM_GB) -XX:ActiveProcessorCount=T. Config hist: jforests' GradientBoosting of RegressionTrees (its learning.algorithm GradientBoosting-RegressionTree: each tree fits the residuals, i.e. squared error; not LambdaMART), with boosting.num-trees=W, boosting.learning-rate=0.1 (default 1), trees.num-leaves=64 (default 50) and params.num-threads=T (default: all processors; the features are split into T chunks, each building its histograms and finding its best split in a thread pool). The rest at the release's defaults: no row or feature sampling (boosting.sub-sampling and trees.feature-sampling 1), leaves of at least 0.25% of the training rows (trees.min-instance-percentage-per-leaf: 25 rows at n=1e4, 250 at 1e5, 2500 at 1e6), leaf outputs capped at 100, no randomized splits, seed 1. Departures from the settings: the trees grow best-first to 64 leaves with no depth limit, because jforests has none; and the bins. jforests has no option for the number of bins: its generate-bin pipeline (FeatureAnalyzer, DiscreteSparseTextFileGenerator, BinaryFileGenerator) rescales each feature linearly from [min, max] to the integers 0..32766 and makes one bin per distinct integer. The driver does the same in memory from the raw float64 files (min and max of the training set; the test set rescaled with them) instead of through SVMlight text files: 8693 bins per feature at n=1e4, 31307 at 1e5, at most 32767, against the 255/256 of the settings. Checked against jforests' own Runner --cmd=generate-bin on an SVMlight file of the n=1e4 training set: the same bins and bin boundaries for all 100 features, in all three releases. That check needed zero targets: jforests' text reader parses the label as an integer (Integer.parseInt; ranking relevances and class labels), so its command-line tools cannot train on real-valued targets at all, while its classes, which the driver calls directly, work in doubles (Dataset.targets, the residuals of GradientBoosting). Each of the 64 leaves gets its own histograms (count, weighted count and sum of targets per bin and feature, 20 bytes each), allocated once and reused: about 4 GB from n=1e5 on, which sets the memory, and the bins also cost time (clearing, subtracting and scanning 32767 bins per feature and node) that does not grow with n. No validation set, hence no early stopping and no evaluation during training: 0.0.1 and 0.3 throw a NullPointerException without one (in GradientBoosting.preprocess, the one place that does not check for it), so the driver subclasses GradientBoosting with the check that upstream added in 2014 (commit 0a32f85, in 0.5); the jars are unmodified. The driver checks that the ensemble has W trees and reports their largest number of leaves (64). fit_s: the binning and the training; test predictions with LearningUtils.updateScores on the binned test set. Version: the jars carry none that tells the releases apart (0.0.1 and 0.3 both have pom.properties 0.0.1-SNAPSHOT), so the driver looks the SHA-1 of the loaded jar up in its table of the published ones, after checking that it was loaded from the release's env. Rough timings (s per 200 trees, from two work amounts, on a machine shared with other jobs): 18.9 at n=1e4 (W 50 and 250), 64 at n=1e5 (W 10 and 60; 52 in an earlier, busier run, W 10 and 40). Peak RSS at n=1e5 with -Xmx10g: 4.3 to 4.8 GB. Memory: the heap needs about 4.5 GB at n=1e5 (-Xmx4.4g ran, slowly; -Xmx4.5g once ran out), almost all of it the histograms (64 leaves x 100 features x 31307 bins x 20 bytes = 4.0 GB), which reach at most 4.2 GB (32767 bins) whatever n: about 5.5 GB of heap at n=1e6 with the raw data (0.8 GB, during the binning) and the bins (0.2 GB), so the default -Xmx10g is enough. `run` passes -XX:+ExitOnOutOfMemoryError: out of memory, the threads of jforests' pool otherwise keep the JVM alive, idle. On this data the three releases build the same model (the same test RMSE at every W)."
+      }
+    },
+    {
+      "impl": "jforests",
+      "method": "boosting",
+      "version": "0.5",
+      "date": "2014-07-07",
+      "date_source": "git commit 'release 0.5' (9ba26f9) and tag v0.5 of github.com/yasserg/jforests",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh jforests-0.5. The latest state of github.com/yasserg/jforests: its last commit (9884e15, 2020-05-14) and every commit after 'release 0.5' (9ba26f9, 2014-07-07) change only README files, so this is the jar releases/jforests-0.5.jar of that commit (raw.githubusercontent.com, SHA-1 4a77b176e659f6571103dfab6058609675b6de3e), built by the maintainers in July 2014 (pom.properties 0.0.5-SNAPSHOT; bundles jopt-simple and junit), unmodified, rather than a build from source. Changes since 0.0.1 in the git history (2014): an optional validation set for GradientBoosting, an optional constant minimum leaf size (trees.min-instance-per-leaf, default -1: the percentage), int-sized bins, gzip input, more ranking metrics; not 0.3's changes to the histograms, which the git history never had. JDK: conda-forge openjdk 8.0.514 (Zulu 8.98, native arm64) in a micromamba env (the jars are Java 5 bytecode; in a one-off run on the system's JDK 25, 0.3 took 0.28 s per tree at n=1e5 against 0.32, within the noise of these timings). Driver BenchJforests.java, compiled by `run` against the release's jar, run as java -Xmx10g (TL_JFORESTS_MEM_GB) -XX:ActiveProcessorCount=T. Config hist: jforests' GradientBoosting of RegressionTrees (its learning.algorithm GradientBoosting-RegressionTree: each tree fits the residuals, i.e. squared error; not LambdaMART), with boosting.num-trees=W, boosting.learning-rate=0.1 (default 1), trees.num-leaves=64 (default 50) and params.num-threads=T (default: all processors; the features are split into T chunks, each building its histograms and finding its best split in a thread pool). The rest at the release's defaults: no row or feature sampling (boosting.sub-sampling and trees.feature-sampling 1), leaves of at least 0.25% of the training rows (trees.min-instance-percentage-per-leaf: 25 rows at n=1e4, 250 at 1e5, 2500 at 1e6), leaf outputs capped at 100, no randomized splits, seed 1. Departures from the settings: the trees grow best-first to 64 leaves with no depth limit, because jforests has none; and the bins. jforests has no option for the number of bins: its generate-bin pipeline (FeatureAnalyzer, DiscreteSparseTextFileGenerator, BinaryFileGenerator) rescales each feature linearly from [min, max] to the integers 0..32766 and makes one bin per distinct integer. The driver does the same in memory from the raw float64 files (min and max of the training set; the test set rescaled with them) instead of through SVMlight text files: 8693 bins per feature at n=1e4, 31307 at 1e5, at most 32767, against the 255/256 of the settings. Checked against jforests' own Runner --cmd=generate-bin on an SVMlight file of the n=1e4 training set: the same bins and bin boundaries for all 100 features, in all three releases. That check needed zero targets: jforests' text reader parses the label as an integer (Integer.parseInt; ranking relevances and class labels), so its command-line tools cannot train on real-valued targets at all, while its classes, which the driver calls directly, work in doubles (Dataset.targets, the residuals of GradientBoosting). Each of the 64 leaves gets its own histograms (count, weighted count and sum of targets per bin and feature, 20 bytes each), allocated once and reused: about 4 GB from n=1e5 on, which sets the memory, and the bins also cost time (clearing, subtracting and scanning 32767 bins per feature and node) that does not grow with n. No validation set, hence no early stopping and no evaluation during training: 0.0.1 and 0.3 throw a NullPointerException without one (in GradientBoosting.preprocess, the one place that does not check for it), so the driver subclasses GradientBoosting with the check that upstream added in 2014 (commit 0a32f85, in 0.5); the jars are unmodified. The driver checks that the ensemble has W trees and reports their largest number of leaves (64). fit_s: the binning and the training; test predictions with LearningUtils.updateScores on the binned test set. Version: the jars carry none that tells the releases apart (0.0.1 and 0.3 both have pom.properties 0.0.1-SNAPSHOT), so the driver looks the SHA-1 of the loaded jar up in its table of the published ones, after checking that it was loaded from the release's env. Rough timings (s per 200 trees, from two work amounts, on a machine shared with other jobs): 18.6 at n=1e4 (W 50 and 250), 62 at n=1e5 (W 10 and 60; 45 in an earlier, busier run, W 10 and 40). Peak RSS at n=1e5 with -Xmx10g: 3.8 to 4.9 GB. Memory: the heap needs about 4.5 GB at n=1e5 (-Xmx4.4g ran, slowly; -Xmx4.5g once ran out), almost all of it the histograms (64 leaves x 100 features x 31307 bins x 20 bytes = 4.0 GB), which reach at most 4.2 GB (32767 bins) whatever n: about 5.5 GB of heap at n=1e6 with the raw data (0.8 GB, during the binning) and the bins (0.2 GB), so the default -Xmx10g is enough. `run` passes -XX:+ExitOnOutOfMemoryError: out of memory, the threads of jforests' pool otherwise keep the JVM alive, idle. On this data the three releases build the same model (the same test RMSE at every W)."
+      }
     }
   ]
 }

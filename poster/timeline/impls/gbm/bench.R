@@ -1,8 +1,9 @@
-# gbm / gbm3 driver, see ../../README.md. One config: `default`.
+# gbm / gbm3 / bst driver, see ../../README.md. One config: `default`.
 #
-# Settings: Gaussian loss, `W` trees, shrinkage 0.1, no subsampling, every row
-# used for training (no held-out fraction), no cross-validation, model data
-# not kept. gbm's `interaction.depth` counts splits, so 63 splits = 64 leaves;
+# Settings of gbm and gbm3 (bst: see its branch below): Gaussian loss, `W`
+# trees, shrinkage 0.1, no subsampling, every row used for training (no
+# held-out fraction), no cross-validation, model data not kept. gbm's
+# `interaction.depth` counts splits, so 63 splits = 64 leaves;
 # there is no separate depth limit (trees grow best-first). The minimum node
 # size stays at the package default (10). gbm and gbm3 split on the raw
 # values, there are no histogram bins.
@@ -70,6 +71,30 @@ if (args$impl == "gbm") {
         )
     )
     pred <- predict(fit, newdata = data.frame(data$Xtest), n.trees = args$work)
+
+} else if (args$impl == "bst") {
+    # L2 boosting with rpart trees, an R loop over rpart(). The library of
+    # the release holds the rpart of its time: load it first, so that bst
+    # gets that one. Gaussian family, W iterations, nu = 0.1, depth 6 (at
+    # most 64 leaves). bst hard-wires the rest of the rpart.control of its
+    # tree learner: cp = 0, xval = 0, maxsurrogate = 0, maxcompete = 0, and
+    # minsplit and minbucket at rpart's defaults (20 and 7); control.tree
+    # only passes maxdepth. Training loss evaluated at each iteration, not
+    # optional. Single-threaded.
+    library(rpart, lib.loc = lib)
+    library(bst, lib.loc = lib)
+    version <- packageVersion("bst", lib.loc = lib)
+    rpart_version <- getNamespaceVersion("rpart")
+    colnames(data$X) <- colnames(data$Xtest) <- paste0("x", seq_len(data$p))
+    fit_s <- tl_time(
+        fit <- bst(data$X, data$y, family = "gaussian",
+                   ctrl = bst_control(mstop = args$work, nu = 0.1),
+                   control.tree = list(maxdepth = 6L), learner = "tree")
+    )
+    pred <- predict(fit, newdata = data$Xtest)
+    tl_report(fit_s, args$work, version, pred, data$ytest,
+              rpart = as.character(rpart_version))
+    quit(save = "no")
 
 } else {
     stop("unknown impl ", args$impl)

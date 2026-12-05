@@ -1,0 +1,21 @@
+rpart 3.1-5 (January 2002, the rpart on CRAN when ipred 0.4-0 came out), on
+R 4.5: a NAMESPACE file (required since R 3.0) and src/Makevars for what
+current R headers no longer define and for C23. The code is untouched.
+setup-mac.sh also removes man/, whose Rd files do not parse any more.
+diff -ruN a/rpart/NAMESPACE b/rpart/NAMESPACE
+--- a/rpart/NAMESPACE	1970-01-01 01:00:00
++++ b/rpart/NAMESPACE	2026-12-05 18:17:01
+@@ -0,0 +1,5 @@
++useDynLib(rpart)
++exportPattern("^[^\\.]")
++S3method(predict, rpart)
++S3method(print, rpart)
++S3method(summary, rpart)
+diff -ruN a/rpart/src/Makevars b/rpart/src/Makevars
+--- a/rpart/src/Makevars	1970-01-01 01:00:00
++++ b/rpart/src/Makevars	2026-12-05 18:17:01
+@@ -0,0 +1,4 @@
++# Sint (int), Calloc and Free are no longer defined by R.h (R 4.5); C17,
++# where (*f)() takes any arguments (C23 reads it as (*f)(void))
++PKG_CPPFLAGS = -DSint=int -DCalloc=R_Calloc -DFree=R_Free -DRealloc=R_Realloc
++PKG_CFLAGS = -std=gnu17
