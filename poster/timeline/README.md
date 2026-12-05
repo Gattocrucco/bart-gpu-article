@@ -59,7 +59,7 @@ fastest one it offers when they differ, plus the GPU one if it has it.
 The plot shows two frontier curves, one for BART and one for everything else:
 the best time available at each date. A release that is later and slower than
 another one of its group is off the frontier and need not be timed. So the
-work goes in two stages, the `stage` field in `releases.json`:
+work goes in stages, the first two being the `stage` field in `releases.json`:
 
 1. **Scouting**: the first and the latest release of each implementation, and
    the releases with a documented step change (first histogram method, first
@@ -68,12 +68,50 @@ work goes in two stages, the `stage` field in `releases.json`:
    already at the date of its first release can be dropped whole.
 2. **History**: the intermediate releases, only for the implementations that
    reach the frontier, and only where their first and latest release differ.
+3. **Gaps**: the releases that could still lower a frontier of the figure, at
+   n = 10^7, by 1.3 times or more. A release that was not timed counts as no
+   faster than the next timed release of its package. If that one is 1.3 times
+   or more below the frontier of its group as it stands 45 days after the
+   untimed release, the untimed release may have lowered the frontier that
+   much for a month and a half or longer: one release of that gap is timed,
+   the middle one first, until no gap is left.
 
 The scouting was done on one rented machine, with every bartz release in it.
 The final run times fewer releases, each on the better of two machines (see
 *Machines*): the releases on or near a frontier, and of bartz 0.4.0 (the end
 of its first burst of development), 0.10.0 (where its GPU time starts falling
-again) and 0.15.0.
+again) and 0.15.0. The gaps were closed on the same two kinds of machine, after
+looking for the steps of GPU boosting on a cheaper card.
+
+What the third stage found, at n = 10^7:
+
+- **Boosting on CPU**: between pgbrt (2011) and lightgbm 1 (2017) the frontier
+  is a staircase of H2O and xgboost releases, from h2o 2.2.0.1 (February 2014)
+  on. gbm after 0.6 and the random forest of scikit-learn stay off it whole:
+  their latest releases, which bound the older ones, are slower than the
+  frontier was when their first ones came out.
+- **Boosting on GPU**: from xgboost 0.7 (December 2017) the time falls 4 times
+  in six months, through catboost 0.6.1, 0.7.2, 0.8.1 and 0.9.1.1 (July 2018),
+  and has not changed since, within the error of the timings (see
+  *Precision*).
+- **BART**: steps at dbarts 0.9-11 (2019) and bartz 0.12.0 (2026).
+
+What it could not settle:
+
+- The H2O builds between 2.0.1.2 (30 November 2013) and 2.2.0.1 (2 February
+  2014) are not in H2O's download bucket any more, so the first H2O step, of
+  1.5 times, may be up to two months older. h2o 2.4.2.1 does not run on the
+  JDK 8 that the other old H2O releases use.
+- The H2O releases up to 3.10 score the training set while they train, which
+  cannot be turned off, against the settings above. Their times, which make
+  the frontier from 2014 to 2017, are somewhat pessimistic; the one of
+  3.0.0.7, which is off the frontier, a lot.
+- Some GPU releases do not run on a Blackwell card: xgboost 0.90 and 1.0.0
+  (illegal memory access), catboost 0.7 (a bug of its Python GPU wrapper) and
+  0.9.0 (segmentation fault). Their neighbours were timed instead.
+- Packages do get slower sometimes: bartz 0.8.0 is 1.5 times slower than 0.4.0
+  at 10^7, catboost 1.2 slower than the releases around it. A release hidden
+  by such a regression would have gone unnoticed.
 
 ### Threads and devices
 
@@ -94,14 +132,24 @@ One results file per machine, in `results/`:
 | results file | machine | what was timed |
 | --- | --- | --- |
 | `i7_10700KF-rtx3060.jsonl` | rented: 4 pinned cores of an i7-10700KF, RTX 3060 | scouting: everything, n = 10^5 and 10^6 |
-| `m1pro.jsonl` | Apple M1 Pro, 6 threads, 16 GB | final: CPU configs, n = 10^5 and 10^6 |
+| `m1pro.jsonl` | Apple M1 Pro, 6 threads, 16 GB | final and gaps: CPU configs, n = 10^5 and 10^6 |
 | `rtxpro5000.jsonl` | rented: RTX PRO 5000 Blackwell, 6 pinned cores of an EPYC 7402 | final: GPU configs, n = 10^5, 10^6, 10^7 |
+| `rtxpro5000-2.jsonl` | rented: another machine with the same card and CPU | gaps: GPU configs, n = 10^5, 10^6, 10^7 |
+| `rtxpro5000-2-calibration.jsonl` | the same | three releases of `rtxpro5000.jsonl` again, n = 10^7 |
 | `rtx5060ti.jsonl` | rented: RTX 5060 Ti | GPU configs at n = 10^6, from a compatibility test |
+| `ryzen7_5700X-rtx5060ti.jsonl` | rented: RTX 5060 Ti, 6 pinned cores of a Ryzen 7 5700X | scouting of the gaps: GPU boosting, n = 10^7 |
 
 The final figure combines the CPU times of the laptop, which is faster than
 the rented CPUs and is what the article's CPU numbers come from, with the GPU
-times of the card used in the article. `plot.py` reads those two files by
-default.
+times of the card used in the article. `plot.py` reads `m1pro.jsonl` and the
+two `rtxpro5000` files by default; where they time the same release, the later
+file wins (catboost 0.6.1 at 10^7, timed again over more trees).
+
+The two machines with the RTX PRO 5000 agree: on the second one xgboost 3.4.1
+takes 0.97 times what it takes on the first, catboost 1.2.10 0.99 times and
+bartz 0.15.0 1.07 times (the calibration file, which the figure does not use).
+The file of the scouting on the RTX 5060 Ti keeps its failed and disturbed
+attempts: the last record of a release is the one to read.
 
 A release that could not be timed at the size of the plot (too slow, or out of
 memory: on the laptop BayesTree, bartMachine, flexBART and XBART stop at
@@ -114,6 +162,21 @@ on newer cards only through code that the driver compiles on the fly and
 caches, and bartz 0.4.0 needs a newer JAX (0.4.33 instead of 0.4.26) on a
 Blackwell card. The `setup.sh` of each family handles this on the machine it
 runs on.
+
+### Precision
+
+A time is one difference between two runs, so what varies in the fixed costs
+from run to run goes into it. This matters for the GPU releases of catboost
+before 1.2.10 at n = 10^7: each run spends 3.5 to 5.5 minutes before the first
+tree, give or take several seconds, while 200 trees take 4 to 15 s. They are
+timed over 1200 trees (`work_min` 200 and `work_max` 1600 in the catalog,
+`--target 60`), which leaves an error of about 1 s per 200 trees: catboost
+0.6.1 took 19.8 s over 265 trees on the first machine and 15.3 s over 1200 on
+the second.
+
+So the 4.1 to 5.4 s of the catboost releases from 0.9.1.1 (2018) on and the
+5.1 and 5.2 s of the latest xgboost and catboost are the same time within the
+error, and which of them ends the frontier in the figure is an accident.
 
 ## Datasets
 
@@ -235,10 +298,46 @@ for d in n100000_p100 n1000000_p100 n10000000_p100; do
     harness --data poster/timeline/data/$d --target 20 --timeout 900 --only \
         bartz/bartz/0.4.0/gpu bartz/bartz/0.10.0/gpu bartz/bartz/0.15.0/gpu
     harness --data poster/timeline/data/$d --target 10 --timeout 900 --only \
-        'xgboost/*/*/gpu_hist' 'catboost/*/*/gpu' lightgbm/lightgbm/4.7.0/gpu \
+        xgboost/xgboost/0.7/gpu_hist xgboost/xgboost/0.80/gpu_hist \
+        xgboost/xgboost/3.4.1/gpu_hist catboost/catboost/0.6.1/gpu \
+        catboost/catboost/1.2.10/gpu lightgbm/lightgbm/4.7.0/gpu \
         lightgbm/lightgbm/4.7.0/cuda 'othertrees/thundergbm/*/gpu_hist'
 done
 ```
+
+The gaps on GPU, on a second machine set up the same way, in the order the
+rule of *Which releases* asked for them:
+
+```sh
+bash poster/timeline/impls/bartz/setup.sh build 0.8.0 0.12.0 0.15.0
+bash poster/timeline/impls/xgboost/setup.sh 1.2.0 2.0.0 3.4.1
+bash poster/timeline/impls/catboost/setup.sh 0.6.1 0.7.2 0.8.1 0.9.1.1 0.10.2 0.26 1.2.10
+
+harness() {
+    uv run --no-project --python 3.14 poster/timeline/harness.py --threads 6 \
+        --devices gpu --out poster/timeline/results/rtxpro5000-2.jsonl "$@"
+}
+for d in n10000000_p100 n1000000_p100 n100000_p100; do
+    # the old catboost releases need a long run, see Precision
+    harness --data poster/timeline/data/$d --target 60 --timeout 2700 --only \
+        catboost/catboost/0.7.2/gpu catboost/catboost/0.8.1/gpu \
+        catboost/catboost/0.9.1.1/gpu catboost/catboost/0.10.2/gpu \
+        catboost/catboost/0.26/gpu
+    harness --data poster/timeline/data/$d --target 20 --timeout 1800 --only \
+        bartz/bartz/0.8.0/gpu bartz/bartz/0.12.0/gpu
+    harness --data poster/timeline/data/$d --target 10 --timeout 1800 --only \
+        xgboost/xgboost/1.2.0/gpu_hist xgboost/xgboost/2.0.0/gpu_hist
+done
+# catboost 0.6.1 again, over more trees than on the first machine
+harness --data poster/timeline/data/n10000000_p100 --target 60 --timeout 2700 --only \
+    catboost/catboost/0.6.1/gpu
+```
+
+The calibration file is the same commands for xgboost 3.4.1, catboost 1.2.10
+(`--target 10`) and bartz 0.15.0 at 10^7. The `setup.sh` scripts of the GPU
+families run each release once on the smallest dataset, to fill the cache of
+the GPU code that old releases compile on a new card; `TL_NO_WARM=1` skips
+that.
 
 The CPU half, on the idle laptop. The `setup-mac.sh` scripts install nothing
 outside `envs/` and a scratch directory, so they expect to find Apple clang,
@@ -264,7 +363,21 @@ harness --data poster/timeline/data/n1000000_p100 --target 10 --timeout 1800 --o
 # the two forests of 2002 take 36 minutes per tree at 10^6
 harness --data poster/timeline/data/n1000000_p100 --target 1 --timeout 10800 --only \
     'rforest/breiman-fortran/*' 'rforest/randomForest/3.3-2/*'
+# the gaps. The `setup-mac.sh` scripts build these releases too, except dbarts:
+bash poster/timeline/impls/dbarts/setup-mac.sh 0.9-8 0.9-11 0.9-23
+for d in n100000_p100 n1000000_p100; do
+    # --timeout 1800 at 10^6
+    harness --data poster/timeline/data/$d --target 10 --timeout 900 --only \
+        'dbarts/dbarts/0.9-8/*' 'dbarts/dbarts/0.9-11/*' 'dbarts/dbarts/0.9-23/*' \
+        'xgboost/xgboost/0.32/*' 'xgboost/xgboost/0.40/*' 'xgboost/xgboost/0.47/*' \
+        'xgboost/xgboost/0.60/*' 'othertrees/h2o/*' gbm/gbm/2.3.1/default \
+        sklearn/sklearn-rf/1.9.0/exact
+done
 ```
+
+`'othertrees/h2o/*'` also takes h2o 3.6.0.2 and 3.8.1.1, which have an
+environment but were only timed roughly, outside the harness: they are as fast
+as the releases next to them.
 
 The scouting run used the same harness with `--threads 4`, on every release
 with status `ok`, at 10^5 and 10^6.
@@ -286,6 +399,10 @@ the font size of the axes on the poster, `--fontsize`, 32 pt by default; the
 labels inside the axes are 0.8 times that. The page has no background around
 the axes, which are white: on the poster, the ticks and the labels of the axes
 are on whatever is under the figure.
+
+The figure names the first and the last release of each frontier, and in
+between the ones that lowered it 1.5 times or more by themselves (`LABEL_STEP`
+in `plot.py`).
 
 The figures go to `poster/timeline/plots/`, which is not in git. `plot.py`
 stops with an error if a timing has `version_ok` false, i.e., its driver
