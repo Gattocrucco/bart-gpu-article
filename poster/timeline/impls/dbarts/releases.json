@@ -68,10 +68,23 @@
       "date": "2018-12-19",
       "date_source": "CRAN",
       "stage": 2,
-      "configs": [],
-      "default_config": null,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        },
+        {
+          "name": "threads",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
       "status": "todo",
-      "notes": ""
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "Stage 2 release, built and timed on macOS only, to date the speed-up of dbarts between 0.8-3 and 0.9-34: a rough timing of all 13 catalogued releases at n=1e5 puts it at 0.9-11 (twice as fast as 0.9-8), with a further 8% at 0.9-23. Homebrew R 4.5.1 (aarch64), Apple clang 21.0.0; CRAN source tarball, setup-mac.sh; sampler untouched, same driver and settings as 0.9-34. Build flags of the old releases (patches/Makevars-legacy-mac): the source predates the lengths that R >= 4.2 passes to Fortran for character arguments. No SIMD code in this release."
+      }
     },
     {
       "impl": "dbarts",
@@ -80,10 +93,23 @@
       "date": "2019-04-20",
       "date_source": "CRAN",
       "stage": 2,
-      "configs": [],
-      "default_config": null,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        },
+        {
+          "name": "threads",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
       "status": "todo",
-      "notes": "first CRAN release with the 0.9-9 change: x stored as 16-bit cutpoints, SIMD"
+      "notes": "first CRAN release with the 0.9-9 change: x stored as 16-bit cutpoints, SIMD",
+      "mac": {
+        "status": "ok",
+        "notes": "Stage 2 release, built and timed on macOS only, to date the speed-up of dbarts between 0.8-3 and 0.9-34: a rough timing of all 13 catalogued releases at n=1e5 puts it at 0.9-11 (twice as fast as 0.9-8), with a further 8% at 0.9-23. Homebrew R 4.5.1 (aarch64), Apple clang 21.0.0; CRAN source tarball, setup-mac.sh; sampler untouched, same driver and settings as 0.9-34. Build flags of the old releases (patches/Makevars-legacy-mac), and two typos fixed in src/misc/simd.c, in the fallback that only machines other than x86 compile (a missing brace, a static against the declaration): on ARM this release runs its plain C code, where on x86 it would pick SSE/AVX at run time."
+      }
     },
     {
       "impl": "dbarts",
@@ -140,10 +166,23 @@
       "date": "2023-01-23",
       "date_source": "CRAN",
       "stage": 2,
-      "configs": [],
-      "default_config": null,
+      "configs": [
+        {
+          "name": "default",
+          "device": "cpu"
+        },
+        {
+          "name": "threads",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "default",
       "status": "todo",
-      "notes": ""
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "Stage 2 release, built and timed on macOS only, to date the speed-up of dbarts between 0.8-3 and 0.9-34: a rough timing of all 13 catalogued releases at n=1e5 puts it at 0.9-11 (twice as fast as 0.9-8), with a further 8% at 0.9-23. Homebrew R 4.5.1 (aarch64), Apple clang 21.0.0; CRAN source tarball, setup-mac.sh; sampler untouched, same driver and settings as 0.9-34. Unpatched, default build flags. configure takes the ARM NEON code paths, as in 0.9-34."
+      }
     },
     {
       "impl": "dbarts",

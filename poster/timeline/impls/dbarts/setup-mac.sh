@@ -31,13 +31,33 @@ build() {  # build <version>: install dbarts <version> into envs/dbarts-<version
     mkdir -p "$lib.tmp" "$pkgdir"
     tar xzf "$tarball" -C "$pkgdir"
     case $version in
-        0.8-*)
-            # the Linux build flags plus one for libc++ (see the file), and
+        0.8-3)
             # the same validity-check patch as on Linux
-            makevars=$here/patches/Makevars-legacy-mac
             patch -d "$pkgdir/dbarts" -p1 < "$here/patches/dbarts-0.8-3-length1-logic.patch"
             ;;
+        *)
+            # the releases in between have those two checks at other lines,
+            # or only the first: the two edits of that patch, where they apply
+            perl -pi -e '
+                s/object\@varTypes != ORDINAL_VARIABLE && object\@varTypes != CATEGORICAL_VARIABLE/object\@varTypes[1L] != ORDINAL_VARIABLE && object\@varTypes[1L] != CATEGORICAL_VARIABLE/;
+                s/!is\.na\(object\@n\.cuts\) &&/!is.na(object\@n.cuts[1L]) &&/;
+            ' "$pkgdir"/dbarts/R/*.R
+            ;;
     esac
+    # a release that does not know of the lengths that R passes to Fortran
+    # for character arguments (the default since R 4.2) calls BLAS with the
+    # old prototypes: it needs the Linux build flags of the old releases,
+    # plus one for libc++ (see the file)
+    if ! grep -rqsE 'FCONE|USE_FC_LEN_T' "$pkgdir/dbarts/src"; then
+        makevars=$here/patches/Makevars-legacy-mac
+    fi
+    # some releases have typos that only machines other than x86 compile:
+    # the fallback that picks plain C over SIMD instructions lacks the
+    # opening brace of its body, and is static against its declaration
+    local simd=$pkgdir/dbarts/src/misc/simd.c
+    if [ -f "$simd" ]; then
+        perl -0pi -e 's/(?:static )?(misc_simd_instructionSet misc_simd_getMaxSIMDInstructionSet\(void\))\n(\s*return MISC_INST_C;)/$1 {\n$2/' "$simd"
+    fi
     # R_MAKEVARS_USER also keeps ~/.R/Makevars out of the build
     R_MAKEVARS_USER=$makevars R_LIBS_SITE="$lib.tmp" "$R" CMD INSTALL --no-docs \
         --no-multiarch --library="$lib.tmp" "$pkgdir/dbarts"

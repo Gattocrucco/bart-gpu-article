@@ -47,24 +47,128 @@
         },
         {
           "name": "gpu",
-          "device": "gpu"
+          "device": "gpu",
+          "work_min": 200,
+          "work_max": 1600
         }
       ],
       "default_config": "cpu",
       "status": "ok",
-      "notes": "PyPI cp36 wheel in a micromamba conda-forge Python 3.6 env. This is the first PyPI wheel with GPU support (the previous PyPI release, 0.2.5, has 2.7 MB wheels without a GPU module): next to the CPU module it ships catboost/gpu/_catboost.so (CPU + CUDA, PTX for compute_30/50/61 only, JIT-compiled by the driver for sm_86 on first use and then cached in ~/.nv/ComputeCache, a fixed cost), which core.py imports first. It links the CUDA 8.0 runtime, cuBLAS, cuRAND and cuSPARSE dynamically: these come from cudatoolkit 8.0 of Anaconda's archived 'free' channel, installed in the env, and `run` points LD_LIBRARY_PATH at the env. Without them the import silently falls back to the CPU-only module and the gpu config would fail. GPU use verified: the process reserves gpu_ram_part of the GPU memory and nvidia-smi shows ~60-65% utilization during training. boosting_type is the release default 'Dynamic' (ordered) on both CPU and GPU, read from the training options stored in the model file (driver reports it). No bootstrap_type option: bagging_temperature=0. allow_writing_files=False, but on GPU this release still writes time_left.tsv (one line per iteration, inside the timing) into train_dir, which the driver points at a temporary directory. On a Blackwell card (RTX PRO 5000, RTX 5060 Ti): runs, GPU code compiled on the fly once (about a minute)."
+      "notes": "PyPI cp36 wheel in a micromamba conda-forge Python 3.6 env. This is the first PyPI wheel with GPU support (the previous PyPI release, 0.2.5, has 2.7 MB wheels without a GPU module): next to the CPU module it ships catboost/gpu/_catboost.so (CPU + CUDA, PTX for compute_30/50/61 only, JIT-compiled by the driver for sm_86 on first use and then cached in ~/.nv/ComputeCache, a fixed cost), which core.py imports first. It links the CUDA 8.0 runtime, cuBLAS, cuRAND and cuSPARSE dynamically: these come from cudatoolkit 8.0 of Anaconda's archived 'free' channel, installed in the env, and `run` points LD_LIBRARY_PATH at the env. Without them the import silently falls back to the CPU-only module and the gpu config would fail. GPU use verified: the process reserves gpu_ram_part of the GPU memory and nvidia-smi shows ~60-65% utilization during training. boosting_type is left at the release default, which depends on the size of the training set (defaults_helper.h: Plain for n >= 50000, else Ordered, here still called 'Dynamic'): the training options stored in the model file say Dynamic at n = 1e4 and Plain at n = 1e7 (driver reports it). No bootstrap_type option: bagging_temperature=0. allow_writing_files=False, but on GPU this release still writes time_left.tsv (one line per iteration, inside the timing) into train_dir, which the driver points at a temporary directory. On a Blackwell card (RTX PRO 5000, RTX 5060 Ti): runs, GPU code compiled on the fly once (about a minute). At n = 1e7 its fixed cost is large (171 s per run on the RTX 5060 Ti box, 306 s on the RTX PRO 5000) with a few seconds of jitter: the GPU scouting timed it there with --target 30 and work_max 1600 (set on the box only)."
     },
     {
       "impl": "catboost",
       "method": "boosting",
-      "version": "0.9",
+      "version": "0.6.3",
+      "date": "2018-03-05",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "gpu",
+          "device": "gpu",
+          "work_min": 200,
+          "work_max": 1600
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI cp36 wheel, built like 0.6.1: catboost/gpu/_catboost.so linked dynamically against CUDA 8.0 (runtime, cuBLAS, cuRAND, cuSPARSE), installed from Anaconda's archived 'free' channel (cudatoolkit 8.0) in a conda-forge Python 3.6 env; `run` puts the env's lib/ on LD_LIBRARY_PATH (without it catboost silently falls back to the CPU module). bootstrap_type='No', allow_writing_files=False, train_dir in a temporary directory. Added to the catalog by the GPU scouting, to place the step between 0.6.1 and 0.7.2 (0.7 cannot be timed). On a Blackwell card (RTX 5060 Ti): runs, GPU code compiled on the fly once (17 s, done by setup.sh). At n = 1e7 it picks Plain boosting by itself (read from the model file); fixed cost ~172 s per run there."
+    },
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "0.7",
+      "date": "2018-03-29",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "gpu",
+          "device": "gpu",
+          "work_min": 200,
+          "work_max": 1600
+        }
+      ],
+      "default_config": "cpu",
+      "status": "failed",
+      "notes": "PyPI cp36 wheel, built like 0.6.1: catboost/gpu/_catboost.so linked dynamically against CUDA 8.0 (runtime, cuBLAS, cuRAND, cuSPARSE), installed from Anaconda's archived 'free' channel (cudatoolkit 8.0) in a conda-forge Python 3.6 env; `run` puts the env's lib/ on LD_LIBRARY_PATH (without it catboost silently falls back to the CPU module). bootstrap_type='No', allow_writing_files=False, train_dir in a temporary directory. Added to the catalog by the GPU scouting. FAILS: GPU training from Python stops at once with 'catboost/cuda/cuda_lib/devices_provider.h:185: Error: device already requested 0', a bug of the GPU Python wrapper of 0.7 and 0.7.1 (0.7.2's notes: 'Hotfixes for GPU version of python wrapper'), not of the card."
+    },
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "0.7.2",
+      "date": "2018-04-06",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "gpu",
+          "device": "gpu",
+          "work_min": 200,
+          "work_max": 1600
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI cp36 wheel, built like 0.6.1: catboost/gpu/_catboost.so linked dynamically against CUDA 8.0 (runtime, cuBLAS, cuRAND, cuSPARSE), installed from Anaconda's archived 'free' channel (cudatoolkit 8.0) in a conda-forge Python 3.6 env; `run` puts the env's lib/ on LD_LIBRARY_PATH (without it catboost silently falls back to the CPU module). bootstrap_type='No', allow_writing_files=False, train_dir in a temporary directory. Added to the catalog by the GPU scouting: the release whose notes introduce the GPU data_partition DocParallel ('best performance for pools with big number of documents') and 'up to 30% learning speed-up for Maxwell and later GPUs with binarization level > 32'. Like every release since 0.6.1 it picks boosting_type Plain for n >= 50000 and Ordered below (defaults_helper.h), and on GPU with Plain also DocParallel (read from the model file at n = 1e7). On a Blackwell card (RTX 5060 Ti): runs, GPU code compiled on the fly once (done by setup.sh). Fixed cost ~142 s per run at n = 1e7, with jitter of a few seconds: time it there with --target 60 (work_max 1600 here, safe because these releases pick Plain boosting for n >= 50000 whatever the number of iterations)."
+    },
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "0.8.1",
+      "date": "2018-04-25",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "gpu",
+          "device": "gpu",
+          "work_min": 200,
+          "work_max": 1600
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI cp36 wheel, built like 0.6.1: catboost/gpu/_catboost.so linked dynamically against CUDA 8.0 (runtime, cuBLAS, cuRAND, cuSPARSE), installed from Anaconda's archived 'free' channel (cudatoolkit 8.0) in a conda-forge Python 3.6 env; `run` puts the env's lib/ on LD_LIBRARY_PATH (without it catboost silently falls back to the CPU module). bootstrap_type='No', allow_writing_files=False, train_dir in a temporary directory. Added to the catalog by the GPU scouting, as the last release before 0.9. At n = 1e7 it picks boosting_type Plain and data_partition DocParallel by itself; at n = 1e4 Ordered. On a Blackwell card (RTX 5060 Ti): runs, GPU code compiled on the fly once (24 s, done by setup.sh). Fixed cost ~150-160 s per run at n = 1e7: time it there with --target 60 (work_max 1600, safe because the release picks Plain boosting for n >= 50000 whatever the number of iterations)."
+    },
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "0.9.0",
       "date": "2018-07-05",
       "date_source": "PyPI upload",
       "stage": 2,
-      "configs": [],
-      "default_config": null,
-      "status": "todo",
-      "notes": ""
+      "configs": [
+        {
+          "name": "gpu",
+          "device": "gpu",
+          "work_min": 200,
+          "work_max": 1600
+        }
+      ],
+      "default_config": "cpu",
+      "status": "failed",
+      "notes": "Release 0.9 (2018-07-05). Its first upload, files catboost-0.9-cp3x, is broken: the cp35/cp36/cp37 wheels are one and the same file (same size), whose GPU module was compiled for Python 3.4 (on 3.7: no import, undefined symbol _PyThreadState_Current; on 3.6: 'compiletime version 3.4' warning and segfault). Three hours later a rebuild was uploaded as catboost-0.9.0-cp3x, which reports 0.9.0, hence the version here. GPU module linked dynamically against CUDA 9.1 (runtime, cuBLAS, cuRAND, cuSPARSE: no conda package has them; setup.sh unpacks them from NVIDIA's Ubuntu 16.04 apt repository into the env's lib/). conda-forge Python 3.6. FAILS on a Blackwell card (RTX 5060 Ti): trains on the CPU, but GPU training segfaults at once, before allocating GPU memory (gdb: in TGPUModelTrainer::TrainModel), whatever the parameters (defaults included); also with cuBLAS patch 9.1.85.3 and with CUDA_VISIBLE_DEVICES=0. 0.9.1.1, two days later, runs."
+    },
+    {
+      "impl": "catboost",
+      "method": "boosting",
+      "version": "0.9.1.1",
+      "date": "2018-07-07",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "gpu",
+          "device": "gpu",
+          "work_min": 200,
+          "work_max": 1600
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI cp36 wheel (2018-07-07), built like 0.9.0: GPU module linked against CUDA 9.1 (runtime, cuBLAS, cuRAND, cuSPARSE 9.1.85 unpacked from NVIDIA's Ubuntu 16.04 apt repository into the env's lib/, put on LD_LIBRARY_PATH by `run`), conda-forge Python 3.6. Added to the catalog by the GPU scouting because 0.9.0 does not train on a Blackwell card and this one does. On a Blackwell card (RTX 5060 Ti): runs, GPU code compiled on the fly once (done by setup.sh). Fixed cost ~140 s per run at n = 1e7: time it there with --target 60 (work_max 1600, as for 0.7.2)."
     },
     {
       "impl": "catboost",
@@ -73,10 +177,17 @@
       "date": "2018-09-20",
       "date_source": "PyPI upload",
       "stage": 2,
-      "configs": [],
-      "default_config": null,
-      "status": "todo",
-      "notes": ""
+      "configs": [
+        {
+          "name": "gpu",
+          "device": "gpu",
+          "work_min": 200,
+          "work_max": 1600
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI cp37 wheel in a conda-forge Python 3.7 env (numpy 1.21, pandas, scipy). CUDA is linked statically into the wheel from this release on (0.10.0 notes), still as a separate catboost/gpu/_catboost.so. Python 3.7 because 0.9-0.15 do not import on 3.10 (collections.Iterable). bootstrap_type='No', allow_writing_files=False. On a Blackwell card (RTX 5060 Ti): runs, GPU code compiled on the fly once (39 s, done by setup.sh). Fixed cost ~112 s per run at n = 1e7. Timed with target 10 while catboost environments were being built on the other cores, it gave 17.4 s per 200 trees instead of 12.9: old catboost needs a quiet machine."
     },
     {
       "impl": "catboost",
@@ -85,10 +196,17 @@
       "date": "2018-12-30",
       "date_source": "PyPI upload",
       "stage": 2,
-      "configs": [],
-      "default_config": null,
-      "status": "todo",
-      "notes": ""
+      "configs": [
+        {
+          "name": "gpu",
+          "device": "gpu",
+          "work_min": 200,
+          "work_max": 1600
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI cp37 wheel in a conda-forge Python 3.7 env (numpy 1.21, pandas, scipy). CUDA is linked statically into the wheel. Python 3.7 because 0.9-0.15 do not import on 3.10 (collections.Iterable). bootstrap_type='No', allow_writing_files=False. On a Blackwell card (RTX 5060 Ti): runs, GPU code compiled on the fly once (41 s, done by setup.sh). Fixed cost ~79 s per run at n = 1e7."
     },
     {
       "impl": "catboost",
@@ -97,10 +215,17 @@
       "date": "2019-05-27",
       "date_source": "PyPI upload",
       "stage": 2,
-      "configs": [],
-      "default_config": null,
-      "status": "todo",
-      "notes": ""
+      "configs": [
+        {
+          "name": "gpu",
+          "device": "gpu",
+          "work_min": 200,
+          "work_max": 1600
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI cp37 wheel in a conda-forge Python 3.7 env (numpy 1.21, pandas, scipy). CUDA is linked statically into the wheel. Python 3.7 because 0.9-0.15 do not import on 3.10 (collections.Iterable). bootstrap_type='No', allow_writing_files=False. On a Blackwell card (RTX 5060 Ti): runs, GPU code compiled on the fly once (48 s, done by setup.sh). Fixed cost ~81 s per run at n = 1e7."
     },
     {
       "impl": "catboost",
@@ -109,10 +234,17 @@
       "date": "2019-11-28",
       "date_source": "PyPI upload",
       "stage": 2,
-      "configs": [],
-      "default_config": null,
-      "status": "todo",
-      "notes": ""
+      "configs": [
+        {
+          "name": "gpu",
+          "device": "gpu",
+          "work_min": 200,
+          "work_max": 1600
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI cp37 wheel in a conda-forge Python 3.7 env (numpy 1.21, pandas, scipy). CUDA is linked statically into the wheel. Python 3.7 because 0.9-0.15 do not import on 3.10 (collections.Iterable). bootstrap_type='No', allow_writing_files=False. On a Blackwell card (RTX 5060 Ti): runs, GPU code compiled on the fly once (46 s, done by setup.sh)."
     },
     {
       "impl": "catboost",
@@ -121,10 +253,17 @@
       "date": "2020-08-05",
       "date_source": "PyPI upload",
       "stage": 2,
-      "configs": [],
-      "default_config": null,
-      "status": "todo",
-      "notes": ""
+      "configs": [
+        {
+          "name": "gpu",
+          "device": "gpu",
+          "work_min": 200,
+          "work_max": 1600
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI cp37 wheel in a conda-forge Python 3.7 env (numpy 1.21, pandas, scipy). CUDA is linked statically into the wheel. Python 3.7 because 0.9-0.15 do not import on 3.10 (collections.Iterable). bootstrap_type='No', allow_writing_files=False. On a Blackwell card (RTX 5060 Ti): runs, GPU code compiled on the fly once (48 s, done by setup.sh)."
     },
     {
       "impl": "catboost",
@@ -133,10 +272,17 @@
       "date": "2021-06-03",
       "date_source": "PyPI upload",
       "stage": 2,
-      "configs": [],
-      "default_config": null,
-      "status": "todo",
-      "notes": ""
+      "configs": [
+        {
+          "name": "gpu",
+          "device": "gpu",
+          "work_min": 200,
+          "work_max": 1600
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI cp37 wheel in a conda-forge Python 3.7 env (numpy 1.21, pandas, scipy). CUDA is linked statically into the wheel. Python 3.7 because 0.9-0.15 do not import on 3.10 (collections.Iterable). bootstrap_type='No', allow_writing_files=False. On a Blackwell card (RTX 5060 Ti): runs, GPU code compiled on the fly once (12 s, done by setup.sh)."
     },
     {
       "impl": "catboost",
@@ -145,10 +291,17 @@
       "date": "2021-10-01",
       "date_source": "PyPI upload",
       "stage": 2,
-      "configs": [],
-      "default_config": null,
-      "status": "todo",
-      "notes": ""
+      "configs": [
+        {
+          "name": "gpu",
+          "device": "gpu",
+          "work_min": 200,
+          "work_max": 1600
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI cp37 wheel in a conda-forge Python 3.7 env (numpy 1.21, pandas, scipy). CUDA is linked statically into the wheel. Python 3.7 because 0.9-0.15 do not import on 3.10 (collections.Iterable). bootstrap_type='No', allow_writing_files=False. On a Blackwell card (RTX 5060 Ti): runs, GPU code compiled on the fly once (38 s, done by setup.sh)."
     },
     {
       "impl": "catboost",
@@ -157,10 +310,17 @@
       "date": "2022-09-26",
       "date_source": "PyPI upload",
       "stage": 2,
-      "configs": [],
-      "default_config": null,
-      "status": "todo",
-      "notes": ""
+      "configs": [
+        {
+          "name": "gpu",
+          "device": "gpu",
+          "work_min": 200,
+          "work_max": 1600
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI cp37 wheel in a conda-forge Python 3.7 env (numpy 1.21, pandas, scipy). CUDA is linked statically into the wheel. Python 3.7 because 0.9-0.15 do not import on 3.10 (collections.Iterable). bootstrap_type='No', allow_writing_files=False. On a Blackwell card (RTX 5060 Ti): runs, GPU code compiled on the fly once (43 s, done by setup.sh)."
     },
     {
       "impl": "catboost",
@@ -169,10 +329,17 @@
       "date": "2023-05-01",
       "date_source": "PyPI upload",
       "stage": 2,
-      "configs": [],
-      "default_config": null,
-      "status": "todo",
-      "notes": ""
+      "configs": [
+        {
+          "name": "gpu",
+          "device": "gpu",
+          "work_min": 200,
+          "work_max": 1600
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel (CUDA linked statically) in a uv Python 3.11 venv, dependencies as of 2023-05-02. bootstrap_type='No', allow_writing_files=False. On a Blackwell card (RTX 5060 Ti): runs, GPU code compiled on the fly once (64 s, done by setup.sh). At n = 1e7 its fixed cost is ~126 s per run (1.2.10: 10 s) and it is slower than its neighbours (16.4 s per 200 trees vs 13-14), presumably the GPU slowdown 'introduced in release 1.2' that the 1.2.3 notes fix."
     },
     {
       "impl": "catboost",
@@ -181,10 +348,17 @@
       "date": "2024-04-18",
       "date_source": "PyPI upload",
       "stage": 2,
-      "configs": [],
-      "default_config": null,
-      "status": "todo",
-      "notes": ""
+      "configs": [
+        {
+          "name": "gpu",
+          "device": "gpu",
+          "work_min": 200,
+          "work_max": 1600
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel (CUDA linked statically) in a uv Python 3.11 venv, dependencies as of 2024-04-19. bootstrap_type='No', allow_writing_files=False. On a Blackwell card (RTX 5060 Ti): runs, GPU code compiled on the fly once (44 s, done by setup.sh)."
     },
     {
       "impl": "catboost",
@@ -193,10 +367,17 @@
       "date": "2025-04-13",
       "date_source": "PyPI upload",
       "stage": 2,
-      "configs": [],
-      "default_config": null,
-      "status": "todo",
-      "notes": ""
+      "configs": [
+        {
+          "name": "gpu",
+          "device": "gpu",
+          "work_min": 200,
+          "work_max": 1600
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel (CUDA linked statically) in a uv Python 3.11 venv, dependencies as of 2025-04-14. bootstrap_type='No', allow_writing_files=False. On a Blackwell card (RTX 5060 Ti): runs, GPU code compiled on the fly once (63 s, done by setup.sh)."
     },
     {
       "impl": "catboost",

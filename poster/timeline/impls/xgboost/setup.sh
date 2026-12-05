@@ -7,7 +7,9 @@
 # CUDA 9.2 compiler that 0.7 is built with). Sources and downloads go to a
 # scratch directory. Needs git, cmake, make, a C++ compiler, curl, dpkg-deb,
 # uv and micromamba (Ubuntu 24.04: gcc 13, cmake 3.28). Replayed as a script
-# on a fresh Blackwell box (RTX 5060 Ti, driver 615) for 0.7, 0.80 and 3.4.1.
+# on a fresh Blackwell box (RTX 5060 Ti, driver 615) for 0.7, 0.80 and 3.4.1,
+# and into a fresh envs/ (RTX 5060 Ti, driver 580) for 0.90 and 1.2.0-3.2.0.
+# TL_NO_WARM=1 skips filling the cache of GPU code (see warm_jit_cache).
 set -euxo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 cd "$here"
@@ -23,9 +25,13 @@ mkdir -p "$envs" "$scratch"
 # JIT-compiles for the GPU of the machine on first use (6-45 s) and caches in
 # ~/.nv/ComputeCache: fill that cache now, so that timed runs never pay for it.
 # Nothing to do without a GPU.
+# TL_NO_WARM=1 skips it (to build while another job times on the GPU: then
+# fill the cache with the same command before timing).
 warm_jit_cache() {
     nvidia-smi -L > /dev/null 2>&1 || return 0
-    CUDA_MODULE_LOADING=EAGER "$here/run" xgboost "$1" gpu_hist \
+    [ "${TL_NO_WARM:-}" != 1 ] || return 0
+    # the cache size the harness sets, so that this does not evict others
+    CUDA_CACHE_MAXSIZE=4294967296 CUDA_MODULE_LOADING=EAGER "$here/run" xgboost "$1" gpu_hist \
         --data "$here/../../data/n10000_p100" --work 2 --threads 1
 }
 
@@ -102,6 +108,42 @@ build_0.80() {
     "$env/bin/pip" install xgboost==0.80
     warm_jit_cache 0.80
 }
+
+# ---------------------------------------------------------------- 0.90
+# The PyPI wheel (manylinux1, gpu_hist included) as for 0.80, python 3.7.
+build_0.90() {
+    local env=$envs/xgboost-0.90
+    rm -rf "$env"
+    micromamba create -y -p "$env" -c conda-forge --override-channels \
+        python=3.7 numpy=1.16 scipy=1.2 pip
+    "$env/bin/pip" install xgboost==0.90
+    warm_jit_cache 0.90
+}
+
+# ---------------------------------------------------------------- 1.0.0 to 3.2.0
+# PyPI wheels (CUDA linked in, gpu_hist / device="cuda") in a uv venv, with
+# the dependencies as of the day after the release. 1.7.0 has no Linux x86_64
+# wheel: its rebuild 1.7.0.post0 (2022-11-03, same code) is used instead.
+# setuptools because some 1.x releases import pkg_resources at start-up
+# without declaring it (1.6.0: NameError in xgboost/compat.py), which a uv
+# venv does not have.
+build_wheel() {  # release, python, date for --exclude-newer, [requirement]
+    local env=$envs/xgboost-$1
+    rm -rf "$env"
+    uv venv --python "$2" "$env"
+    uv pip install --python "$env/bin/python" --exclude-newer "$3" \
+        "${4:-xgboost==$1}" numpy setuptools
+    warm_jit_cache "$1"
+}
+build_1.0.0() { build_wheel 1.0.0 3.8 2020-02-21; }
+build_1.2.0() { build_wheel 1.2.0 3.8 2020-08-24; }
+build_1.4.0() { build_wheel 1.4.0 3.9 2021-04-13; }
+build_1.6.0() { build_wheel 1.6.0 3.10 2022-04-17; }
+build_1.7.0() { build_wheel 1.7.0 3.10 2022-11-04 xgboost==1.7.0.post0; }
+build_2.0.0() { build_wheel 2.0.0 3.11 2023-09-13; }
+build_2.1.0() { build_wheel 2.1.0 3.12 2024-06-21; }
+build_3.0.0() { build_wheel 3.0.0 3.12 2025-03-16; }
+build_3.2.0() { build_wheel 3.2.0 3.12 2026-02-11; }
 
 # ---------------------------------------------------------------- 3.4.1
 build_3.4.1() {

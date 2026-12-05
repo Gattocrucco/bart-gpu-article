@@ -566,7 +566,11 @@
       ],
       "default_config": "exact",
       "status": "ok",
-      "notes": "Same environment as sklearn-gbr 1.9.0. max_features=33, min_samples_split=6, min_samples_leaf=1, max_depth=None, bootstrap=True (max_samples=None, i.e. n), n_jobs=--threads."
+      "notes": "Same environment as sklearn-gbr 1.9.0. max_features=33, min_samples_split=6, min_samples_leaf=1, max_depth=None, bootstrap=True (max_samples=None, i.e. n), n_jobs=--threads.",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): the env of setup-mac.sh 1.9.0 (shared with sklearn-hgb and sklearn-gbr). Same driver and settings, n_jobs=T (parallel over trees). Rough timings (rough.py with work amounts that are multiples of 6, s per 200 trees): 73.6 at n=1e5 (W=12 and 48), 1228 at n=1e6 (W=6 and 18). With work amounts below T the trees do not fill the threads, so the harness's smallest runs understate the marginal cost per tree. Timed as the bound of the untimed releases 0.10 to 0.18: about 12,800 s at n=1e7 (extrapolated), above pgbrt's 4861 at 0.10's date."
+      }
     }
   ]
 }

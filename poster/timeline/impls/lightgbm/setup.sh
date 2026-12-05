@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # Build the environments of the lightgbm releases, see ../../README.md.
 #
-# usage: setup.sh [release ...]     e.g. `setup.sh 1 4.7.0 4.7.0-cuda`
+# usage: setup.sh [release ...]     e.g. `setup.sh 1 4.7.0 4.7.0-cuda 4.0.0-cuda`
 #
 # One environment per release under envs/. Sources and build trees go to a
 # scratch directory. Needs git, cmake, a C++ compiler, uv, micromamba, and for
-# the CUDA build nvcc in /usr/local/cuda.
+# the CUDA build of 4.7.0 nvcc in /usr/local/cuda (the older CUDA builds bring
+# their own CUDA 12.8, which needs curl and dpkg-deb). 4.0.0-cuda, 4.3.0-cuda
+# and 4.6.0-cuda were replayed into a fresh envs/ on an RTX 5060 Ti box (driver
+# 580). TL_NO_WARM=1 skips filling the cache of GPU code (see warm_jit_cache).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 envs=$here/envs
@@ -77,6 +80,58 @@ build_4.7.0-cuda() {
         --config-settings=cmake.define.CMAKE_CUDA_ARCHITECTURES="$arch" \
         --config-settings=build.verbose=true \
         lightgbm==4.7.0 numpy scipy
+}
+
+# CUDA 12.8 (nvcc, runtime, CCCL), unpacked from NVIDIA's Ubuntu 24.04 apt
+# repository under envs/ without installing it, for the older releases: their
+# stock CUDA flags target sm_60 to sm_70, which CUDA 13 no longer accepts.
+# 12.8 is the first CUDA that knows Blackwell (sm_120) and supports gcc 13.
+cuda_12.8() {
+    local root=$envs/cuda-12.8-root p
+    local repo=https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64
+    [ -x "$root/usr/local/cuda-12.8/bin/nvcc" ] && return 0
+    mkdir -p "$scratch/debs" "$root"
+    for p in cuda-nvcc-12-8_12.8.93 cuda-crt-12-8_12.8.93 cuda-nvvm-12-8_12.8.93 \
+        cuda-cudart-12-8_12.8.90 cuda-cudart-dev-12-8_12.8.90 \
+        cuda-cccl-12-8_12.8.90 cuda-driver-dev-12-8_12.8.90; do
+        curl -sSfo "$scratch/debs/${p}-1_amd64.deb" "$repo/${p}-1_amd64.deb"
+        dpkg-deb -x "$scratch/debs/${p}-1_amd64.deb" "$root"
+    done
+}
+
+# Releases with the new CUDA learner (`device_type="cuda"`, 4.0.0 on), from
+# the PyPI sdist with USE_CUDA=ON, against CUDA 12.8 with the release's own
+# architecture flags (CUDA runtime linked statically). Up to 4.5 those stop
+# at sm_86 / sm_90 plus PTX, which the driver compiles on the fly for a
+# Blackwell card: warm_jit_cache does it once. Dependencies as of the day
+# after the release.
+build_cuda_sdist() {  # release, python, date for --exclude-newer
+    local env=$envs/lightgbm-$1-cuda cuda=$envs/cuda-12.8-root/usr/local/cuda-12.8
+    cuda_12.8
+    rm -rf "$env"
+    uv venv --python "$2" "$env"
+    PATH=$cuda/bin:$PATH CUDACXX=$cuda/bin/nvcc CUDA_PATH=$cuda CUDA_HOME=$cuda \
+        uv pip install --python "$env/bin/python" --exclude-newer "$3" \
+        --no-binary lightgbm --no-cache \
+        --config-settings=cmake.define.USE_CUDA=ON \
+        --config-settings=cmake.define.CUDA_TOOLKIT_ROOT_DIR="$cuda" \
+        --config-settings=cmake.define.CUDAToolkit_ROOT="$cuda" \
+        --config-settings=cmake.define.CMAKE_CUDA_COMPILER="$cuda/bin/nvcc" \
+        "lightgbm==$1" numpy scipy
+    warm_jit_cache "$1"
+}
+build_4.0.0-cuda() { build_cuda_sdist 4.0.0 3.11 2023-07-14; }
+build_4.3.0-cuda() { build_cuda_sdist 4.3.0 3.12 2024-01-27; }
+build_4.6.0-cuda() { build_cuda_sdist 4.6.0 3.12 2025-02-16; }
+
+# Fill the driver's cache of GPU code compiled on the fly (see
+# ../xgboost/setup.sh), with the cache size the harness sets. Skipped without
+# a GPU, or with TL_NO_WARM=1 (then run the same command before timing).
+warm_jit_cache() {
+    nvidia-smi -L > /dev/null 2>&1 || return 0
+    [ "${TL_NO_WARM:-}" != 1 ] || return 0
+    CUDA_CACHE_MAXSIZE=4294967296 CUDA_MODULE_LOADING=EAGER "$here/run" lightgbm "$1" cuda \
+        --data "$here/../../data/n10000_p100" --work 2 --threads 1
 }
 
 releases=("$@")

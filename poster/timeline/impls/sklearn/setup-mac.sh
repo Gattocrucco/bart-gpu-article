@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # macOS (arm64) counterpart of setup.sh, for the releases built on macOS.
 # One environment per scikit-learn release, envs/sklearn-<version>; only the
-# sklearn-hgb implementation of 1.9.0 is marked as built on macOS.
+# sklearn-hgb and sklearn-rf implementations of 1.9.0 are marked as built on
+# macOS.
 # usage: setup-mac.sh [version ...]   (default: 1.9.0)
 set -euxo pipefail
 here=$(cd "$(dirname "$0")" && pwd)

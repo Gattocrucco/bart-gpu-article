@@ -21,7 +21,19 @@ if [ ! -x "$python" ]; then
     python=python
 fi
 
+driver="$here/bench_$impl.py"
 case "$impl" in
+h2o)
+    # the JVM heap: at most 10 GB of the 16 of the Mac
+    if [ "$(uname)" = Darwin ]; then export TL_H2O_MEM_GB=${TL_H2O_MEM_GB:-10}; fi
+    # the releases up to 2017: their jar and a JDK 8, driven over REST
+    case "$version" in
+    2.* | 3.[0-9].* | 3.10.*)
+        driver="$here/bench_h2o_rest.py"
+        export TL_ENV="$env"
+        ;;
+    esac
+    ;;
 thundergbm)
     # the wheel links libcusparse.so.11 (CUDA 11) and has a RUNPATH to
     # /usr/local/cuda/lib64, which is CUDA 13 here: take it from the
@@ -39,4 +51,4 @@ pgbrt)
     ;;
 esac
 
-exec "$python" "$here/bench_$impl.py" --impl "$impl" --version "$version" --config "$config" "$@"
+exec "$python" "$driver" --impl "$impl" --version "$version" --config "$config" "$@"

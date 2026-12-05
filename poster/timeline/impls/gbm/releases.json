@@ -148,7 +148,11 @@
       ],
       "default_config": "default",
       "status": "ok",
-      "notes": "CRAN source + patches/gbm-2.3.1.patch: node pool NODEFACTORY_NODGBM_RESERVE raised from 101 to 256 and the R-level check interaction.depth <= 49 (checkID) raised to 63; nothing else changed. gbm.fit with interaction.depth=63 (64 leaves, best-first, no depth limit), nTrain=n, bag.fraction=1, shrinkage=0.1, keep.data=FALSE, n.minobsinnode default 10. Single-threaded (n.cores only parallelizes CV). Same test predictions as 0.6 to 15 digits."
+      "notes": "CRAN source + patches/gbm-2.3.1.patch: node pool NODEFACTORY_NODGBM_RESERVE raised from 101 to 256 and the R-level check interaction.depth <= 49 (checkID) raised to 63; nothing else changed. gbm.fit with interaction.depth=63 (64 leaves, best-first, no depth limit), nTrain=n, bag.fraction=1, shrinkage=0.1, keep.data=FALSE, n.minobsinnode default 10. Single-threaded (n.cores only parallelizes CV). Same test predictions as 0.6 to 15 digits.",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh gbm-2.3.1. Homebrew R 4.5.1, Apple clang 21; CRAN source + the Linux patches/gbm-2.3.1.patch (node pool 256, depth check 63), no macOS patch needed. Same driver and settings, single-threaded; run hides the user's site library. Rough timings (rough.py, s per 200 trees): 815 at n=1e5, 22,880 at n=1e6 (W=2 and 4), slower than 0.6 (729 and 19,290) at both sizes; same test RMSE as 0.6 at n=1e6, W=4. Peak RSS 4.5 GB at n=1e6. Timed as the bound of the untimed gbm releases 1.0 to 1.6-3: 243,500 s at n=1e7 (extrapolated), above 0.6's 204,900."
+      }
     },
     {
       "impl": "gbm3",

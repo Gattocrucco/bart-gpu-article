@@ -6,7 +6,7 @@
 # where clang needs it. Nothing is installed outside envs/ and the scratch
 # directory.
 #
-# usage: ./setup-mac.sh [impl-version ...]   (default: gbm-0.6)
+# usage: ./setup-mac.sh [impl-version ...]   (default: gbm-0.6 gbm-2.3.1)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 scratch=${TL_SCRATCH:-/tmp/tl-mac/gbm}
@@ -45,5 +45,5 @@ build() {  # build <pkg> <version>: install the patched release into envs/<pkg>-
 }
 
 releases=("$@")
-[ ${#releases[@]} -gt 0 ] || releases=(gbm-0.6)
+[ ${#releases[@]} -gt 0 ] || releases=(gbm-0.6 gbm-2.3.1)
 for r in "${releases[@]}"; do build "${r%%-*}" "${r#*-}"; done

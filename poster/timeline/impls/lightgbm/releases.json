@@ -116,10 +116,15 @@
       "date": "2023-07-13",
       "date_source": "PyPI upload",
       "stage": 2,
-      "configs": [],
-      "default_config": null,
-      "status": "todo",
-      "notes": ""
+      "configs": [
+        {
+          "name": "cuda",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "cuda config only (the CUDA learner rewritten by the LightGBM team, device_type='cuda', first released in 4.0.0; 3.1-3.3.5 have only an older experimental CUDA learner, ported from the OpenCL one, which their docs advise against where OpenCL works). Built from the PyPI sdist with USE_CUDA=ON into envs/lightgbm-4.0.0-cuda, which `run` selects for config cuda, against CUDA 12.8 (nvcc, runtime, CCCL unpacked by setup.sh from NVIDIA's Ubuntu 24.04 apt repository into envs/, not installed): the release's own architecture flags (sm_60 to sm_86 plus PTX for compute_86) include sm_60-sm_70, which CUDA 13 rejects. No source patch, CUDA runtime linked statically, no NCCL needed. uv Python 3.11 venv, build and run dependencies as of 2023-07-14. On a Blackwell card (RTX 5060 Ti): runs; its GPU code (PTX for compute_86) is compiled on the fly once (16 s, done by setup.sh)."
     },
     {
       "impl": "lightgbm",
@@ -128,10 +133,15 @@
       "date": "2024-01-26",
       "date_source": "PyPI upload",
       "stage": 2,
-      "configs": [],
-      "default_config": null,
-      "status": "todo",
-      "notes": ""
+      "configs": [
+        {
+          "name": "cuda",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "cuda config only (the CUDA learner rewritten by the LightGBM team, device_type='cuda', first released in 4.0.0; 3.1-3.3.5 have only an older experimental CUDA learner, ported from the OpenCL one, which their docs advise against where OpenCL works). Built from the PyPI sdist with USE_CUDA=ON into envs/lightgbm-4.3.0-cuda, which `run` selects for config cuda, against CUDA 12.8 (nvcc, runtime, CCCL unpacked by setup.sh from NVIDIA's Ubuntu 24.04 apt repository into envs/, not installed): the release's own architecture flags (sm_60 to sm_90 plus PTX for compute_90) include sm_60-sm_70, which CUDA 13 rejects. No source patch, CUDA runtime linked statically, no NCCL needed. uv Python 3.12 venv, build and run dependencies as of 2024-01-27. On a Blackwell card (RTX 5060 Ti): runs; its GPU code (PTX for compute_90) is compiled on the fly once (20 s, done by setup.sh)."
     },
     {
       "impl": "lightgbm",
@@ -140,10 +150,15 @@
       "date": "2025-02-15",
       "date_source": "PyPI upload",
       "stage": 2,
-      "configs": [],
-      "default_config": null,
-      "status": "todo",
-      "notes": ""
+      "configs": [
+        {
+          "name": "cuda",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "cuda config only (the CUDA learner rewritten by the LightGBM team, device_type='cuda', first released in 4.0.0; 3.1-3.3.5 have only an older experimental CUDA learner, ported from the OpenCL one, which their docs advise against where OpenCL works). Built from the PyPI sdist with USE_CUDA=ON into envs/lightgbm-4.6.0-cuda, which `run` selects for config cuda, against CUDA 12.8 (nvcc, runtime, CCCL unpacked by setup.sh from NVIDIA's Ubuntu 24.04 apt repository into envs/, not installed): the release's own architecture flags (sm_60 to sm_120 plus PTX for compute_120) include sm_60-sm_70, which CUDA 13 rejects. No source patch, CUDA runtime linked statically, no NCCL needed. uv Python 3.12 venv, build and run dependencies as of 2025-02-16. On a Blackwell card (RTX 5060 Ti): runs, with native sm_120 code (warm-up run 1.2 s)."
     },
     {
       "impl": "lightgbm",

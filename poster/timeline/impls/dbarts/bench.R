@@ -17,14 +17,19 @@ ndpost <- args$work - nskip
 X <- data$X; y <- data$y; Xtest <- data$Xtest
 
 # Called directly, not through do.call: 0.8-x inspects the function name in
-# match.call(). 0.8-x has no `nchain` and `nthread`: it always runs one chain
-# on one thread.
+# match.call(). 0.8-3 has no `nchain` and `nthread`: it always runs one chain
+# on one thread. The later 0.8-x have `nthread` but still one chain.
 # config `threads`: the threads dbarts can use within its single chain
 nthread <- if (identical(args$config, "threads")) args$threads else 1L
-if ("nthread" %in% names(formals(bart))) {
+if ("nchain" %in% names(formals(bart))) {
     fit_s <- tl_time(fit <- bart(
         X, y, Xtest, ntree = 200L, numcut = 255L, nskip = nskip, ndpost = ndpost,
         keeptrainfits = FALSE, verbose = FALSE, nchain = 1L, nthread = nthread
+    ))
+} else if ("nthread" %in% names(formals(bart))) {
+    fit_s <- tl_time(fit <- bart(
+        X, y, Xtest, ntree = 200L, numcut = 255L, nskip = nskip, ndpost = ndpost,
+        keeptrainfits = FALSE, verbose = FALSE, nthread = nthread
     ))
 } else {
     fit_s <- tl_time(fit <- bart(

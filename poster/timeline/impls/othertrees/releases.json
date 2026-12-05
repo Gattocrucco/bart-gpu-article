@@ -49,6 +49,363 @@
     {
       "impl": "h2o",
       "method": "boosting",
+      "version": "2.0.1.2",
+      "date": "2013-11-30",
+      "date_source": "GitHub tag jenkins-rel-ito-2 of h2oai/h2o-2 (and the dates in the zip)",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-2.0.1.2. The h2o.jar of the release zip h2o-2.0.1.2.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-ito/2/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. H2O-2 (h2o classic), GBM marked Beta. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it; H2O-2's -nthreads only caps the size of one pool); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-2 REST API: /2/ImportFiles2, /2/Parse2, /2/GBM with classification=0 (regression), /2/Predict, /2/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6 and at most 63 leaves), learn_rate=0.1, min_rows=10, nbins=255, the rest at the release's defaults. No row or column sampling and no early stopping in this release; it scores the training set after every tree (an O(n) pass, cannot be turned off). Rough timings (rough.py, s per 200 trees): 140 at n=1e5, 1370 at n=1e6 (timed by hand through curl, 1-s resolution)."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "2.2.0.1",
+      "date": "2014-02-02",
+      "date_source": "Last-Modified of the release zip in H2O's download bucket",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-2.2.0.1. The h2o.jar of the release zip h2o-2.2.0.1.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-jacobi/1/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. H2O-2 (h2o classic). Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it; H2O-2's -nthreads only caps the size of one pool); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-2 REST API: /2/ImportFiles2, /2/Parse2, /2/GBM with classification=0 (regression), /2/Predict, /2/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, the rest at the release's defaults. No row or column sampling and no early stopping in this release; it scores the training set after every tree (an O(n) pass, cannot be turned off). Rough timings (rough.py, s per 200 trees): 35.5 at n=1e5, 314 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "2.4.2.1",
+      "date": "2014-05-05",
+      "date_source": "Last-Modified of the release zip in H2O's download bucket",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "failed",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-2.4.2.1 (zip from h2o-release.s3.amazonaws.com/h2o/rel-kepler/1/, same env as the other H2O-2 releases). The JVM dies at start-up: ExceptionInInitializerError from 'java.io.IOException: invalid constant type: 18', i.e. the javassist of this release cannot read a Java 8 class file (constant 18 is invokedynamic). 2.2.0.1 and 2.6.0.12 run on the same JDK 8, and there is no JDK 7 for arm64 macOS. Not needed for the frontier: 2.2.0.1 and 2.6.0.12, on either side, differ by a factor 1.08 at n=1e7."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "2.6.0.12",
+      "date": "2014-08-18",
+      "date_source": "Last-Modified of the release zip in H2O's download bucket",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-2.6.0.12. The h2o.jar of the release zip h2o-2.6.0.12.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-lagrange/12/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. H2O-2 (h2o classic). Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it; H2O-2's -nthreads only caps the size of one pool); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-2 REST API: /2/ImportFiles2, /2/Parse2, /2/GBM with classification=0 (regression), /2/Predict, /2/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, the rest at the release's defaults. No row or column sampling and no early stopping in this release; it scores the training set after every tree (an O(n) pass, cannot be turned off). Rough timings (rough.py, s per 200 trees): 30.8 at n=1e5, 290 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "2.8.6.2",
+      "date": "2015-03-13",
+      "date_source": "GitHub tag jenkins-rel-nunes-2 of h2oai/h2o-2",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-2.8.6.2. The h2o.jar of the release zip h2o-2.8.6.2.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-nunes/2/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. The last H2O-2 release. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it; H2O-2's -nthreads only caps the size of one pool); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-2 REST API: /2/ImportFiles2, /2/Parse2, /2/GBM with classification=0 (regression), /2/Predict, /2/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6 and 67 leaves at most: H2O-2's leaf count is off, the test predictions are those of 3.0.0.7 to 9 digits), learn_rate=0.1, min_rows=10, nbins=255, the rest at the release's defaults. No row or column sampling and no early stopping in this release; it scores the training set after every tree (an O(n) pass, cannot be turned off). Rough timings (rough.py, s per 200 trees): 41.7 at n=1e5, about 310 at n=1e6 (by hand through curl)."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.0.0.7",
+      "date": "2015-05-18",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.0.0.7. The h2o.jar of the release zip h2o-3.0.0.7.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-shannon/7/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. The first H2O-3 release still in the bucket (3.0.0.2 and 3.0.0.11 are gone, 403). Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6 and at most 64 leaves), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, (not in this release: nbins_top_level, sample_rate, col_sample_rate, col_sample_rate_per_tree, stopping_rounds, score_tree_interval; r2_stopping stays at its default 0.999999, never reached), the rest at the release's defaults. It scores the training set during training on a timer (at most every few seconds and 10% of the time), which cannot be turned off. Rough timings (rough.py, s per 200 trees): 28.8 at n=1e5, 291 at n=1e6. Its cost per tree grows with the number of trees (the timed scoring predicts with the whole ensemble, and in this release apparently without the 10% cap): at n=1e6, 1.24 s per tree between W=2 and 8 but 2.64 between 8 and 18, so the harness's 527 s per 200 trees at n=1e6 (44 at 1e5) is well above the rough 291 from W=5 and 25."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.4.0.1",
+      "date": "2015-10-10",
+      "date_source": "Last-Modified of the release zip in H2O's download bucket",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.4.0.1. The h2o.jar of the release zip h2o-3.4.0.1.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-slotnick/1/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, (not in this release: col_sample_rate_per_tree, stopping_rounds, score_tree_interval; r2_stopping stays at its default 0.999999, never reached), the rest at the release's defaults. It scores the training set during training on a timer (at most every few seconds and 10% of the time), which cannot be turned off. Rough timings (rough.py, s per 200 trees): 29.2 at n=1e5, 227 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.6.0.2",
+      "date": "2015-11-05",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.6.0.2. The h2o.jar of the release zip h2o-3.6.0.2.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-tibshirani/2/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, stopping_rounds=0, (not in this release: col_sample_rate_per_tree, score_tree_interval), the rest at the release's defaults. It scores the training set during training on a timer (at most every few seconds and 10% of the time), which cannot be turned off. Rough timings (rough.py, s per 200 trees): 26.8 at n=1e5, 229 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.6.0.9",
+      "date": "2015-12-07",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.6.0.9. The h2o.jar of the release zip h2o-3.6.0.9.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-tibshirani/9/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, stopping_rounds=0, (not in this release: col_sample_rate_per_tree, score_tree_interval), the rest at the release's defaults. It scores the training set during training on a timer (at most every few seconds and 10% of the time), which cannot be turned off. Rough timings (rough.py, s per 200 trees): 26.3 at n=1e5, 228 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.8.0.1",
+      "date": "2016-02-10",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.8.0.1. The h2o.jar of the release zip h2o-3.8.0.1.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-tukey/1/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, col_sample_rate_per_tree=1, stopping_rounds=0, (not in this release: score_tree_interval), the rest at the release's defaults. It scores the training set during training on a timer (at most every few seconds and 10% of the time), which cannot be turned off. Rough timings (rough.py, s per 200 trees): 21.9 at n=1e5, 135 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.8.1.1",
+      "date": "2016-03-03",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.8.1.1. The h2o.jar of the release zip h2o-3.8.1.1.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-turan/1/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, col_sample_rate_per_tree=1, stopping_rounds=0, score_tree_interval=W (scores once, at the end), the rest at the release's defaults. Rough timings (rough.py, s per 200 trees): 22.2 at n=1e5, 133 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.8.1.4",
+      "date": "2016-03-16",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.8.1.4. The h2o.jar of the release zip h2o-3.8.1.4.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-turan/4/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, col_sample_rate_per_tree=1, stopping_rounds=0, score_tree_interval=W (scores once, at the end), the rest at the release's defaults. Rough timings (rough.py, s per 200 trees): 22.9 at n=1e5, 132 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.8.2.1",
+      "date": "2016-04-07",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.8.2.1. The h2o.jar of the release zip h2o-3.8.2.1.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-turchin/1/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, col_sample_rate_per_tree=1, stopping_rounds=0, score_tree_interval=W (scores once, at the end), the rest at the release's defaults. Rough timings (rough.py, s per 200 trees): 25.9 at n=1e5, 105 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.8.2.5",
+      "date": "2016-05-19",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.8.2.5. The h2o.jar of the release zip h2o-3.8.2.5.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-turchin/5/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, col_sample_rate_per_tree=1, stopping_rounds=0, score_tree_interval=W (scores once, at the end), the rest at the release's defaults. Rough timings (rough.py, s per 200 trees): 29.3 at n=1e5, 105 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.10.0.10",
+      "date": "2016-11-07",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.10.0.10. The h2o.jar of the release zip h2o-3.10.0.10.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-turing/10/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, col_sample_rate_per_tree=1, stopping_rounds=0, score_tree_interval=W (scores once, at the end), the rest at the release's defaults. Rough timings (rough.py, s per 200 trees): 24.2 at n=1e5, 102 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.10.1.2",
+      "date": "2016-12-14",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.10.1.2. The h2o.jar of the release zip h2o-3.10.1.2.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-turnbull/2/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, col_sample_rate_per_tree=1, stopping_rounds=0, score_tree_interval=W (scores once, at the end), the rest at the release's defaults. Rough timings (rough.py, s per 200 trees): 10.5 at n=1e5, 77 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.10.4.5",
+      "date": "2017-04-19",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.10.4.5. The h2o.jar of the release zip h2o-3.10.4.5.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-ueno/5/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6 and at most 64 leaves), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, col_sample_rate_per_tree=1, stopping_rounds=0, score_tree_interval=W (scores once, at the end), the rest at the release's defaults. Rough timings (rough.py, s per 200 trees): 12.4 at n=1e5, 78 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
       "version": "3.46.0.12",
       "date": "2026-08-12",
       "date_source": "PyPI upload (sdist)",
@@ -61,7 +418,11 @@
       ],
       "default_config": "hist",
       "status": "ok",
-      "notes": "H2OGradientBoostingEstimator. Substitute for 3.48.0.1 (2026-11-27), whose JVM refuses to start without a commercial license key ('H2O LICENSE ERROR'); 3.46.0.12 is the latest release that runs as open source. uv venv Python 3.13, the PyPI sdist bundles h2o.jar, system OpenJDK 21. The driver starts a fresh local JVM with -nthreads T (never attaches to a running one), imports the data through a Parquet file and times model.train() only. ntrees=W, max_depth=6 (H2O counts levels of splits: checked 6 and at most 64 leaves in the model summary), learn_rate=0.1, sample_rate, col_sample_rate and col_sample_rate_per_tree 1, nbins=nbins_top_level=255 (default 20 and 1024; H2O's histograms are adaptive per node), stopping_rounds=0, score_tree_interval=W so that it scores once at the end. Distribution gaussian; min_rows=10 and the rest at their defaults. JVM heap cap 16 GB (TL_H2O_MEM_GB)."
+      "notes": "H2OGradientBoostingEstimator. Substitute for 3.48.0.1 (2026-11-27), whose JVM refuses to start without a commercial license key ('H2O LICENSE ERROR'); 3.46.0.12 is the latest release that runs as open source. uv venv Python 3.13, the PyPI sdist bundles h2o.jar, system OpenJDK 21. The driver starts a fresh local JVM with -nthreads T (never attaches to a running one), imports the data through a Parquet file and times model.train() only. ntrees=W, max_depth=6 (H2O counts levels of splits: checked 6 and at most 64 leaves in the model summary), learn_rate=0.1, sample_rate, col_sample_rate and col_sample_rate_per_tree 1, nbins=nbins_top_level=255 (default 20 and 1024; H2O's histograms are adaptive per node), stopping_rounds=0, score_tree_interval=W so that it scores once at the end. Distribution gaussian; min_rows=10 and the rest at their defaults. JVM heap cap 16 GB (TL_H2O_MEM_GB).",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o. The same uv venv as on Linux (Python 3.13, PyPI sdist with the jar, --exclude-newer 2026-08-13); Java: the system's JDK 25.0.2 (/usr/bin/java), which h2o-py finds on its own. Same driver and settings; `run` caps the JVM heap at 10 GB on macOS (TL_H2O_MEM_GB). Rough timings (s per 200 trees): 13.5 at n=1e5, 72.8 at n=1e6; peak RSS summed over the process tree 6.6 GB at n=1e6."
+      }
     },
     {
       "impl": "thundergbm",
