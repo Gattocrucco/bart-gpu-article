@@ -1,0 +1,8 @@
+# R_MAKEVARS_USER for BayesTree built with Homebrew's R on macOS (build flags
+# only, sources untouched). The sources wrap `#include <R.h>` and <Rmath.h> in
+# `extern "C" { }`. Under C++ those headers include <cmath>, <cstdlib>, ...,
+# which libstdc++ tolerates inside extern "C" but libc++ does not (its templates
+# then have C linkage). Including them first, outside the block, turns the
+# inner includes into no-ops.
+CXXFLAGS += -include cstdlib -include cstdio -include cstring -include cstddef \
+	-include cstdarg -include cfloat -include cmath

@@ -1,0 +1,395 @@
+{
+  "family": "bartz",
+  "work_unit": "sweep",
+  "work_min": 2,
+  "work_max": 10000,
+  "releases": [
+    {
+      "impl": "bartz",
+      "method": "bart",
+      "version": "0.0",
+      "date": "2024-03-19",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel. Env: uv venv, Python 3.12, synced from locks/bartz-0.0.txt, resolved as of the release date (jax 0.4.25, numpy 1.26.4), jax[cuda12] with the shared NVIDIA wheel set cu124 (see setup.sh). One env serves both configs: `run` sets JAX_PLATFORMS=cpu, or cuda,cpu plus XLA_PYTHON_CLIENT_PREALLOCATE=false and MEM_FRACTION=0.95 (as in the article); checked that the fitted arrays sit on cuda:0 resp. the cpu, and that a cpu run opens no /dev/nvidia* handle. Version from bartz.__version__. default_config cpu: `pip install bartz` brings CPU-only jax (with CUDA jax, bartz would pick the gpu). float32 throughout (jax x64 off), predictors as (p, n). Default logging left on: every release makes a host callback at each MCMC iteration (a report every 100 iterations, later also dots, from 0.11.0 a tqdm bar on stderr). Call: bartz.BART(X.T, y, ntree=200, numcut=255, nskip=0, ndpost=W), the R-wbart-like class; one chain only; prediction = mean over the W draws of predict(Xtest.T). Cost-relevant defaults: cutpoints at the quantiles of x_train (255); min_points_per_leaf=5; maxdepth=6 (1-based, at most 32 leaves); leaves float32. Very slow on gpu: about 7 s per sweep at n=1e4 (vs about 0.4 s on 4 cpu cores); the harness will time out on it at larger n. Known bug of this release: the noise variance prior is mis-scaled (fixed in 0.0.1), the fit is still fine."
+    },
+    {
+      "impl": "bartz",
+      "method": "bart",
+      "version": "0.1.0",
+      "date": "2024-03-24",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel. Env: uv venv, Python 3.12, synced from locks/bartz-0.1.0.txt, resolved as of the release date (jax 0.4.25, numpy 1.26.4), jax[cuda12] with the shared NVIDIA wheel set cu124 (see setup.sh). One env serves both configs: `run` sets JAX_PLATFORMS=cpu, or cuda,cpu plus XLA_PYTHON_CLIENT_PREALLOCATE=false and MEM_FRACTION=0.95 (as in the article); checked that the fitted arrays sit on cuda:0 resp. the cpu, and that a cpu run opens no /dev/nvidia* handle. Version from bartz.__version__. default_config cpu: `pip install bartz` brings CPU-only jax (with CUDA jax, bartz would pick the gpu). float32 throughout (jax x64 off), predictors as (p, n). Default logging left on: every release makes a host callback at each MCMC iteration (a report every 100 iterations, later also dots, from 0.11.0 a tqdm bar on stderr). Call: bartz.BART(X.T, y, ntree=200, numcut=255, nskip=0, ndpost=W), the R-wbart-like class; one chain only; prediction = mean over the W draws of predict(Xtest.T). Cost-relevant defaults: cutpoints at the quantiles of x_train (255); min_points_per_leaf=5; maxdepth=6 (1-based, at most 32 leaves); leaves float32. Still slow on gpu: about 2 s per sweep at n=1e4 (0.2.0, '20x faster on GPU', takes 14 ms)."
+    },
+    {
+      "impl": "bartz",
+      "method": "bart",
+      "version": "0.2.0",
+      "date": "2024-03-31",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel. Env: uv venv, Python 3.12, synced from locks/bartz-0.2.0.txt, resolved as of the release date (jax 0.4.25, numpy 1.26.4), jax[cuda12] with the shared NVIDIA wheel set cu124 (see setup.sh). One env serves both configs: `run` sets JAX_PLATFORMS=cpu, or cuda,cpu plus XLA_PYTHON_CLIENT_PREALLOCATE=false and MEM_FRACTION=0.95 (as in the article); checked that the fitted arrays sit on cuda:0 resp. the cpu, and that a cpu run opens no /dev/nvidia* handle. Version from bartz.__version__. default_config cpu: `pip install bartz` brings CPU-only jax (with CUDA jax, bartz would pick the gpu). float32 throughout (jax x64 off), predictors as (p, n). Default logging left on: every release makes a host callback at each MCMC iteration (a report every 100 iterations, later also dots, from 0.11.0 a tqdm bar on stderr). Call: bartz.BART.gbart(X.T, y, ntree=200, numcut=255, nskip=0, ndpost=W); one chain only; prediction = mean over the W draws of predict(Xtest.T). Cost-relevant defaults: cutpoints at the quantiles of x_train (255); min_points_per_leaf=5; maxdepth=6 (1-based, at most 32 leaves); leaves float32. cuDNN pinned to 8.9: a resolution on this date picks cuDNN 9.0, which jax 0.4.25 cannot load."
+    },
+    {
+      "impl": "bartz",
+      "method": "bart",
+      "version": "0.3.0",
+      "date": "2024-04-08",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel. Env: uv venv, Python 3.12, synced from locks/bartz-0.3.0.txt, resolved as of the release date (jax 0.4.26, numpy 1.26.4), jax[cuda12] with the shared NVIDIA wheel set cu124 (see setup.sh). One env serves both configs: `run` sets JAX_PLATFORMS=cpu, or cuda,cpu plus XLA_PYTHON_CLIENT_PREALLOCATE=false and MEM_FRACTION=0.95 (as in the article); checked that the fitted arrays sit on cuda:0 resp. the cpu, and that a cpu run opens no /dev/nvidia* handle. Version from bartz.__version__. default_config cpu: `pip install bartz` brings CPU-only jax (with CUDA jax, bartz would pick the gpu). float32 throughout (jax x64 off), predictors as (p, n). Default logging left on: every release makes a host callback at each MCMC iteration (a report every 100 iterations, later also dots, from 0.11.0 a tqdm bar on stderr). Call: bartz.BART.gbart(X.T, y, ntree=200, numcut=255, nskip=0, ndpost=W); one chain only; prediction = mean over the W draws of predict(Xtest.T). Cost-relevant defaults: usequants=False, 255 evenly spaced cutpoints over the range of x_train; min_points_per_leaf=5; maxdepth=6 (1-based, at most 32 leaves); leaves float32."
+    },
+    {
+      "impl": "bartz",
+      "method": "bart",
+      "version": "0.4.0",
+      "date": "2024-04-16",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel. Env: uv venv, Python 3.12, synced from locks/bartz-0.4.0.txt, resolved as of the release date (jax 0.4.26, numpy 1.26.4), jax[cuda12] with the shared NVIDIA wheel set cu124 (see setup.sh). One env serves both configs: `run` sets JAX_PLATFORMS=cpu, or cuda,cpu plus XLA_PYTHON_CLIENT_PREALLOCATE=false and MEM_FRACTION=0.95 (as in the article); checked that the fitted arrays sit on cuda:0 resp. the cpu, and that a cpu run opens no /dev/nvidia* handle. Version from bartz.__version__. default_config cpu: `pip install bartz` brings CPU-only jax (with CUDA jax, bartz would pick the gpu). float32 throughout (jax x64 off), predictors as (p, n). Default logging left on: every release makes a host callback at each MCMC iteration (a report every 100 iterations, later also dots, from 0.11.0 a tqdm bar on stderr). Call: bartz.BART.gbart(X.T, y, ntree=200, numcut=255, nskip=0, ndpost=W); one chain only; prediction = mean over the W draws of predict(Xtest.T). Cost-relevant defaults: usequants=False, 255 evenly spaced cutpoints over the range of x_train; min_points_per_leaf=5; maxdepth=6 (1-based, at most 32 leaves); leaves float32. On a Blackwell card (RTX PRO 5000, RTX 5060 Ti): JAX 0.4.26 cannot generate code for that architecture, so setup.sh builds the environment with JAX 0.4.33 and the CUDA 12.9 wheels (locks/bartz-0.4.0-blackwell.txt), the smallest JAX that works and still within the release's jax<0.5. At n = 10^7 the automatic sigma estimate fails in the GPU SVD (32-bit size overflow); the driver computes the same least squares estimate on the host and passes it as sigest.",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro), cpu config: setup-mac.sh, uv venv (uv-managed Python 3.12) synced from the same locks/bartz-0.4.0.txt minus the jax-cuda12-* and nvidia-* wheels; jax/jaxlib and every other pin as on Linux (all have arm64 macOS wheels). Threads: XLA's own CPU pool, no setting (and no pinning on macOS, so it may use all 8 cores, efficiency ones included); in practice the MCMC runs on about one core (user+sys about 1.2-1.4x wall at n=1e5). Peak RSS (W=10): 345 MB at n=1e4, 801 MB at n=1e5 (the same at W=300): about 5.4 GB expected at n=1e6."
+      }
+    },
+    {
+      "impl": "bartz",
+      "method": "bart",
+      "version": "0.4.1",
+      "date": "2025-04-23",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel. Env: uv venv, Python 3.12, synced from locks/bartz-0.4.1.txt, resolved as of the release date (jax 0.6.0, numpy 2.2.5), jax[cuda12] with the shared NVIDIA wheel set cu129 (see setup.sh). One env serves both configs: `run` sets JAX_PLATFORMS=cpu, or cuda,cpu plus XLA_PYTHON_CLIENT_PREALLOCATE=false and MEM_FRACTION=0.95 (as in the article); checked that the fitted arrays sit on cuda:0 resp. the cpu, and that a cpu run opens no /dev/nvidia* handle. Version from bartz.__version__. default_config cpu: `pip install bartz` brings CPU-only jax (with CUDA jax, bartz would pick the gpu). float32 throughout (jax x64 off), predictors as (p, n). Default logging left on: every release makes a host callback at each MCMC iteration (a report every 100 iterations, later also dots, from 0.11.0 a tqdm bar on stderr). Call: bartz.BART.gbart(X.T, y, ntree=200, numcut=255, nskip=0, ndpost=W); one chain only; prediction = mean over the W draws of predict(Xtest.T). Cost-relevant defaults: usequants=False, 255 evenly spaced cutpoints over the range of x_train; min_points_per_leaf=5; maxdepth=6 (1-based, at most 32 leaves); leaves float32."
+    },
+    {
+      "impl": "bartz",
+      "method": "bart",
+      "version": "0.5.0",
+      "date": "2025-05-16",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel. Env: uv venv, Python 3.12, synced from locks/bartz-0.5.0.txt, resolved as of the release date (jax 0.6.0, numpy 2.2.5), jax[cuda12] with the shared NVIDIA wheel set cu129 (see setup.sh). One env serves both configs: `run` sets JAX_PLATFORMS=cpu, or cuda,cpu plus XLA_PYTHON_CLIENT_PREALLOCATE=false and MEM_FRACTION=0.95 (as in the article); checked that the fitted arrays sit on cuda:0 resp. the cpu, and that a cpu run opens no /dev/nvidia* handle. Version from bartz.__version__. default_config cpu: `pip install bartz` brings CPU-only jax (with CUDA jax, bartz would pick the gpu). float32 throughout (jax x64 off), predictors as (p, n). Default logging left on: every release makes a host callback at each MCMC iteration (a report every 100 iterations, later also dots, from 0.11.0 a tqdm bar on stderr). Call: bartz.BART.gbart(X.T, y, ntree=200, numcut=255, nskip=0, ndpost=W); one chain only; prediction = mean over the W draws of predict(Xtest.T). Cost-relevant defaults: usequants=False, 255 evenly spaced cutpoints over the range of x_train; min_points_per_leaf=5; maxdepth=6 (1-based, at most 32 leaves); leaves float32."
+    },
+    {
+      "impl": "bartz",
+      "method": "bart",
+      "version": "0.6.0",
+      "date": "2025-05-29",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel. Env: uv venv, Python 3.12, synced from locks/bartz-0.6.0.txt, resolved as of the release date (jax 0.6.1, numpy 2.2.6), jax[cuda12] with the shared NVIDIA wheel set cu129-cublas128 (see setup.sh). One env serves both configs: `run` sets JAX_PLATFORMS=cpu, or cuda,cpu plus XLA_PYTHON_CLIENT_PREALLOCATE=false and MEM_FRACTION=0.95 (as in the article); checked that the fitted arrays sit on cuda:0 resp. the cpu, and that a cpu run opens no /dev/nvidia* handle. Version from bartz.__version__. default_config cpu: `pip install bartz` brings CPU-only jax (with CUDA jax, bartz would pick the gpu). float32 throughout (jax x64 off), predictors as (p, n). Default logging left on: every release makes a host callback at each MCMC iteration (a report every 100 iterations, later also dots, from 0.11.0 a tqdm bar on stderr). Call: bartz.BART.gbart(X.T, y, ntree=200, numcut=255, nskip=0, ndpost=W); one chain only; prediction = mean over the W draws of predict(Xtest.T). Cost-relevant defaults: usequants=False, 255 evenly spaced cutpoints over the range of x_train; min_points_per_leaf=5; maxdepth=6 (1-based, at most 32 leaves); leaves float32. Deviation: printevery=W instead of 100. This release runs the MCMC in jitted chunks of `printevery` iterations and, when W is not a multiple, keeps sampling (unsaved) to the end of the last chunk; one chunk of W iterations does exactly W. Logging only changes frequency. jax 0.6.1 requires cuBLAS < 12.9, hence the NVIDIA set with CUDA 12.8 cuBLAS/cuSOLVER/cuSPARSE."
+    },
+    {
+      "impl": "bartz",
+      "method": "bart",
+      "version": "0.7.0",
+      "date": "2025-07-07",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel. Env: uv venv, Python 3.12, synced from locks/bartz-0.7.0.txt, resolved as of the release date (jax 0.6.2, numpy 2.3.1), jax[cuda12] with the shared NVIDIA wheel set cu129 (see setup.sh). One env serves both configs: `run` sets JAX_PLATFORMS=cpu, or cuda,cpu plus XLA_PYTHON_CLIENT_PREALLOCATE=false and MEM_FRACTION=0.95 (as in the article); checked that the fitted arrays sit on cuda:0 resp. the cpu, and that a cpu run opens no /dev/nvidia* handle. Version from bartz.__version__. default_config cpu: `pip install bartz` brings CPU-only jax (with CUDA jax, bartz would pick the gpu). float32 throughout (jax x64 off), predictors as (p, n). Default logging left on: every release makes a host callback at each MCMC iteration (a report every 100 iterations, later also dots, from 0.11.0 a tqdm bar on stderr). Call: bartz.BART.gbart(X.T, y, ntree=200, numcut=255, nskip=0, ndpost=W); one chain only; prediction = mean over the W draws of predict(Xtest.T). Cost-relevant defaults: usequants=False, 255 evenly spaced cutpoints (numcut=255 set explicitly: the default became 100 in 0.7.0); min_points_per_decision_node=10 plus min_points_per_leaf=5; maxdepth=6 (1-based, at most 32 leaves); leaves float32. Known performance bug of this release (fixed in 0.8.0): the whole trace is copied at every iteration, so the time per sweep grows with W. Measured at n=1e4: gpu 6.7 ms/sweep between W=500 and 2000, 13 ms between 2000 and 8000 (0.8.0: 4.4 ms flat); cpu 13 ms at W=100-400, 31 ms between 500 and 2000. work_max is capped at 2000 for this release, around a default run (nskip=100 + ndpost=1000), so its estimate is taken at W <= 2000. The jitted loop is also recompiled at every call (new callback object), irrelevant across processes.",
+      "work_max": 2000
+    },
+    {
+      "impl": "bartz",
+      "method": "bart",
+      "version": "0.8.0",
+      "date": "2026-02-04",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel. Env: uv venv, Python 3.12, synced from locks/bartz-0.8.0.txt, resolved as of the release date (jax 0.9.0, numpy 2.4.2), jax[cuda12] with the shared NVIDIA wheel set cu129 (see setup.sh). One env serves both configs: `run` sets JAX_PLATFORMS=cpu, or cuda,cpu plus XLA_PYTHON_CLIENT_PREALLOCATE=false and MEM_FRACTION=0.95 (as in the article); checked that the fitted arrays sit on cuda:0 resp. the cpu, and that a cpu run opens no /dev/nvidia* handle. Version from bartz.__version__. default_config cpu: `pip install bartz` brings CPU-only jax (with CUDA jax, bartz would pick the gpu). float32 throughout (jax x64 off), predictors as (p, n). Default logging left on: every release makes a host callback at each MCMC iteration (a report every 100 iterations, later also dots, from 0.11.0 a tqdm bar on stderr). Call: bartz.Bart(X.T, y, ntree=200, numcut=255, nskip=0, ndpost=W, num_chains=None); num_chains=None (one chain, no chain axis) is the default here; prediction = mean over the W draws of predict(Xtest.T). Cost-relevant defaults: usequants=False, 255 evenly spaced cutpoints (numcut=255 set explicitly: the default became 100 in 0.7.0); min_points_per_decision_node=10 plus min_points_per_leaf=5; maxdepth=6 (1-based, at most 32 leaves); leaves float32."
+    },
+    {
+      "impl": "bartz",
+      "method": "bart",
+      "version": "0.9.0",
+      "date": "2026-04-20",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel. Env: uv venv, Python 3.12, synced from locks/bartz-0.9.0.txt, resolved as of the release date (jax 0.10.0, numpy 2.4.4), jax[cuda12] with the shared NVIDIA wheel set cu129 (see setup.sh). One env serves both configs: `run` sets JAX_PLATFORMS=cpu, or cuda,cpu plus XLA_PYTHON_CLIENT_PREALLOCATE=false and MEM_FRACTION=0.95 (as in the article); checked that the fitted arrays sit on cuda:0 resp. the cpu, and that a cpu run opens no /dev/nvidia* handle. Version from bartz.__version__. default_config cpu: `pip install bartz` brings CPU-only jax (with CUDA jax, bartz would pick the gpu). float32 throughout (jax x64 off), predictors as (p, n). Default logging left on: every release makes a host callback at each MCMC iteration (a report every 100 iterations, later also dots, from 0.11.0 a tqdm bar on stderr). Call: bartz.Bart(X.T, y, num_trees=200, nskip=0, ndpost=W, num_chains=None): the default is 4 chains from 0.9.0 on, num_chains=None runs one chain without a chain axis; prediction = predict(Xtest.T) (default kind 'mean'). Cost-relevant defaults: usequants=False, 255 evenly spaced cutpoints; min_points_per_decision_node=10 (no min_points_per_leaf any more); maxdepth=6 (1-based); leaves float32."
+    },
+    {
+      "impl": "bartz",
+      "method": "bart",
+      "version": "0.10.0",
+      "date": "2026-05-27",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel. Env: uv venv, Python 3.12, synced from locks/bartz-0.10.0.txt, resolved as of the release date (jax 0.10.1, numpy 2.4.6), jax[cuda12] with the shared NVIDIA wheel set cu129 (see setup.sh). One env serves both configs: `run` sets JAX_PLATFORMS=cpu, or cuda,cpu plus XLA_PYTHON_CLIENT_PREALLOCATE=false and MEM_FRACTION=0.95 (as in the article); checked that the fitted arrays sit on cuda:0 resp. the cpu, and that a cpu run opens no /dev/nvidia* handle. Version from bartz.__version__. default_config cpu: `pip install bartz` brings CPU-only jax (with CUDA jax, bartz would pick the gpu). float32 throughout (jax x64 off), predictors as (p, n). Default logging left on: every release makes a host callback at each MCMC iteration (a report every 100 iterations, later also dots, from 0.11.0 a tqdm bar on stderr). Call: bartz.Bart(X.T, y, num_trees=200, n_burn=0, n_save=W, num_chains=None): the default is 4 chains (since 0.9.0), num_chains=None runs one chain without a chain axis; prediction = predict(Xtest.T) (default kind 'mean'). Cost-relevant defaults: binner=UniqueQuantileBinner (255 cutpoints at the quantiles of the unique values); min_points_per_decision_node=10; maxdepth=6 (1-based); leaves float32. At n = 10^7 the automatic sigma estimate (conjugate gradient on the device) crashes; the driver computes the least squares estimate on the host and passes it as sigest.",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro), cpu config: setup-mac.sh, uv venv (uv-managed Python 3.12) synced from the same locks/bartz-0.10.0.txt minus the jax-cuda12-* and nvidia-* wheels; jax/jaxlib and every other pin as on Linux (all have arm64 macOS wheels). Threads: XLA's own CPU pool, no setting (and no pinning on macOS, so it may use all 8 cores, efficiency ones included); in practice the MCMC runs on about one core (user+sys about 1.2-1.4x wall at n=1e5). Peak RSS (W=10): 648 MB at n=1e4, 1120 MB at n=1e5: about 6 GB expected at n=1e6."
+      }
+    },
+    {
+      "impl": "bartz",
+      "method": "bart",
+      "version": "0.11.0",
+      "date": "2026-06-28",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel. Env: uv venv, Python 3.12, synced from locks/bartz-0.11.0.txt, resolved as of the release date (jax 0.10.1, numpy 2.4.6), jax[cuda12] with the shared NVIDIA wheel set cu129 (see setup.sh). One env serves both configs: `run` sets JAX_PLATFORMS=cpu, or cuda,cpu plus XLA_PYTHON_CLIENT_PREALLOCATE=false and MEM_FRACTION=0.95 (as in the article); checked that the fitted arrays sit on cuda:0 resp. the cpu, and that a cpu run opens no /dev/nvidia* handle. Version from bartz.__version__. default_config cpu: `pip install bartz` brings CPU-only jax (with CUDA jax, bartz would pick the gpu). float32 throughout (jax x64 off), predictors as (p, n). Default logging left on: every release makes a host callback at each MCMC iteration (a report every 100 iterations, later also dots, from 0.11.0 a tqdm bar on stderr). Call: bartz.Bart(X.T, y, num_trees=200, n_burn=0, n_save=W, num_chains=None): the default is 4 chains (since 0.9.0), num_chains=None runs one chain without a chain axis; prediction = predict(Xtest.T) (default kind 'mean'). Cost-relevant defaults: binner=UniqueQuantileBinner (255 cutpoints); min_points_per_decision_node=10; maxdepth=6 (1-based); leaves float32; 0.11.0 fixed a prior bug that made the trees a bit shallower before. numpy pinned < 2.5 (2.4.6): with numpy 2.5.0, available on the release date, `import bartz` fails (TypeError in jaxtyping; checked; the changelog of 0.12.0 lists the fix)."
+    },
+    {
+      "impl": "bartz",
+      "method": "bart",
+      "version": "0.12.0",
+      "date": "2026-07-24",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel. Env: uv venv, Python 3.12, synced from locks/bartz-0.12.0.txt, resolved as of the release date (jax 0.11.0, numpy 2.5.1), jax[cuda12] with the shared NVIDIA wheel set cu129 (see setup.sh). One env serves both configs: `run` sets JAX_PLATFORMS=cpu, or cuda,cpu plus XLA_PYTHON_CLIENT_PREALLOCATE=false and MEM_FRACTION=0.95 (as in the article); checked that the fitted arrays sit on cuda:0 resp. the cpu, and that a cpu run opens no /dev/nvidia* handle. Version from bartz.__version__. default_config cpu: `pip install bartz` brings CPU-only jax (with CUDA jax, bartz would pick the gpu). float32 throughout (jax x64 off), predictors as (p, n). Default logging left on: every release makes a host callback at each MCMC iteration (a report every 100 iterations, later also dots, from 0.11.0 a tqdm bar on stderr). Call: bartz.Bart(X.T, y, num_trees=200, n_burn=0, n_save=W, num_chains=None): the default is 4 chains (since 0.9.0), num_chains=None runs one chain without a chain axis; prediction = predict(Xtest.T) (default kind 'mean'). Cost-relevant defaults: binner=UniqueQuantileBinner (255 cutpoints); min_points_per_decision_node=10; maxdepth=6 (1-based); leaves float16 on gpu (new in 0.12.0), float32 on cpu."
+    },
+    {
+      "impl": "bartz",
+      "method": "bart",
+      "version": "0.13.0",
+      "date": "2026-10-04",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel. Env: uv venv, Python 3.12, synced from locks/bartz-0.13.0.txt, resolved as of the release date (jax 0.11.2, numpy 2.5.3), jax[cuda12] with the shared NVIDIA wheel set cu129 (see setup.sh). One env serves both configs: `run` sets JAX_PLATFORMS=cpu, or cuda,cpu plus XLA_PYTHON_CLIENT_PREALLOCATE=false and MEM_FRACTION=0.95 (as in the article); checked that the fitted arrays sit on cuda:0 resp. the cpu, and that a cpu run opens no /dev/nvidia* handle. Version from bartz.__version__. default_config cpu: `pip install bartz` brings CPU-only jax (with CUDA jax, bartz would pick the gpu). float32 throughout (jax x64 off), predictors as (p, n). Default logging left on: every release makes a host callback at each MCMC iteration (a report every 100 iterations, later also dots, from 0.11.0 a tqdm bar on stderr). Call: bartz.Bart(X.T, y, num_trees=200, n_burn=0, n_save=W, num_chains=None): the default is 4 chains (since 0.9.0), num_chains=None runs one chain without a chain axis; prediction = predict(Xtest.T) (default kind 'mean'). Cost-relevant defaults: binner=UniqueQuantileBinner (255 cutpoints); min_points_per_decision_node=10; maxdepth=6 (1-based); leaves float16 on gpu (new in 0.12.0), float32 on cpu."
+    },
+    {
+      "impl": "bartz",
+      "method": "bart",
+      "version": "0.14.0",
+      "date": "2026-11-03",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel. Env: uv venv, Python 3.12, synced from locks/bartz-0.14.0.txt, resolved as of the release date (jax 0.12.0.1, numpy 2.5.4), jax[cuda12] with the shared NVIDIA wheel set cu129 (see setup.sh). One env serves both configs: `run` sets JAX_PLATFORMS=cpu, or cuda,cpu plus XLA_PYTHON_CLIENT_PREALLOCATE=false and MEM_FRACTION=0.95 (as in the article); checked that the fitted arrays sit on cuda:0 resp. the cpu, and that a cpu run opens no /dev/nvidia* handle. Version from bartz.__version__. default_config cpu: `pip install bartz` brings CPU-only jax (with CUDA jax, bartz would pick the gpu). float32 throughout (jax x64 off), predictors as (p, n). Default logging left on: every release makes a host callback at each MCMC iteration (a report every 100 iterations, later also dots, from 0.11.0 a tqdm bar on stderr). Call: bartz.Bart(X.T, y, num_trees=200, n_burn=0, n_save=W, num_chains=None): the default is 4 chains (since 0.9.0), num_chains=None runs one chain without a chain axis; prediction = predict(Xtest.T) (default kind 'mean'). Cost-relevant defaults: binner=UniqueQuantileBinner (255 cutpoints); min_points_per_decision_node=10; maxdepth=6 (1-based); leaves float16 on gpu (new in 0.12.0), float32 on cpu."
+    },
+    {
+      "impl": "bartz",
+      "method": "bart",
+      "version": "0.15.0",
+      "date": "2026-12-03",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "PyPI wheel. Env: uv venv, Python 3.12, synced from locks/bartz-0.15.0.txt, resolved as of the release date (jax 0.12.1, numpy 2.5.5), jax[cuda12] with the shared NVIDIA wheel set cu129 (see setup.sh). One env serves both configs: `run` sets JAX_PLATFORMS=cpu, or cuda,cpu plus XLA_PYTHON_CLIENT_PREALLOCATE=false and MEM_FRACTION=0.95 (as in the article); checked that the fitted arrays sit on cuda:0 resp. the cpu, and that a cpu run opens no /dev/nvidia* handle. Version from bartz.__version__. default_config cpu: `pip install bartz` brings CPU-only jax (with CUDA jax, bartz would pick the gpu). float32 throughout (jax x64 off), predictors as (p, n). Default logging left on: every release makes a host callback at each MCMC iteration (a report every 100 iterations, later also dots, from 0.11.0 a tqdm bar on stderr). Call: bartz.Bart(X.T, y, num_trees=200, n_burn=0, n_save=W, num_chains=None): the default is 4 chains (since 0.9.0), num_chains=None runs one chain without a chain axis; prediction = predict(Xtest.T) (default kind 'mean'). Cost-relevant defaults: binner=UniqueQuantileBinner (255 cutpoints); min_points_per_decision_node=10; maxdepth=5 under the new 0-based convention, the same trees as maxdepth=6 before; leaves float16 on gpu, float32 on cpu.",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro), cpu config: setup-mac.sh, uv venv (uv-managed Python 3.12) synced from the same locks/bartz-0.15.0.txt minus the jax-cuda12-* and nvidia-* wheels; jax/jaxlib and every other pin as on Linux (all have arm64 macOS wheels). Threads: XLA's own CPU pool, no setting (and no pinning on macOS, so it may use all 8 cores, efficiency ones included); in practice the MCMC runs on about one core (user+sys about 1.2-1.4x wall at n=1e5). Peak RSS (W=10): 547 MB at n=1e4, 1059 MB at n=1e5: about 6 GB expected at n=1e6."
+      }
+    }
+  ]
+}

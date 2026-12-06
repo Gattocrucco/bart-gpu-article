@@ -1,0 +1,536 @@
+{
+  "family": "othertrees",
+  "work_unit": "tree",
+  "work_min": 2,
+  "work_max": 400,
+  "releases": [
+    {
+      "impl": "pgbrt",
+      "method": "boosting",
+      "version": "0.9",
+      "date": "2011-08-01",
+      "date_source": "'Version 0.9, August 2011' in its readme (day unknown)",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "exact",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "exact",
+      "status": "ok",
+      "notes": "https://github.com/wycg1984/pGBRT mirror (single commit e0cb30f, readme 'Version 0.9, August 2011'), built with mpicxx (Open MPI 4.1.6, gcc 13, the Makefile's -O3 -ftree-vectorize), run as `mpirun --bind-to none --use-hwthread-cpus -np T`: one MPI process per thread, features split across processes. Exact greedy splits on presorted features, squared loss, no regularization, no minimum node size. DEPTH=7 because pGBRT builds DEPTH-1 levels of splits (trees have up to 64 leaves, checked). Two patches (patches/pgbrt-0.9.patch), neither in the algorithm: the timer uses MPI_Wtime instead of time(), and the tree printer no longer prints nodes split on feature 0 as leaves. fit_s is pGBRT's own timer from the end of initialization (parsing the SVMlight file and presorting) to the end of training; the text file is written by the driver. The test RMSE comes from the printed trees, parsed by the driver. Always computes the training RMSE every 10 trees (O(n), cannot be disabled). Version: the binary has none; setup.sh writes envs/pgbrt-0.9/VERSION from the readme of the built source.",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh. Same source and patch, built with Homebrew's Open MPI 5.0.7 mpicxx (Apple clang 21, the Makefile's -O3 -ftree-vectorize). Driver changes, macOS only: mpirun without --allow-run-as-root and --use-hwthread-cpus (-np 6 fits in the 8 cores), and PMIX_MCA_pif_base_retain_loopback=1 PMIX_MCA_ptl_tcp_if_include=lo0, because this Mac's firewall blocks incoming connections and PMIx otherwise listens on the LAN address, so MPI_Init fails (every MPI program, not just pGBRT). Also, for both systems, -t now comes before the operands: macOS getopt stops at the first operand ('Too many arguments'). Processes: T, as on Linux. Scaling at n=1e5, 50 trees (machine shared with another build): 11.7 s at -np 1, 6.0 at 2, 3.5 at 4, 5.0 at 6; with 6 busy-polling ranks some land on the efficiency cores or contend with other load, so re-check -np 6 vs 4 on the idle machine. Peak RSS summed over the process tree (W=10, 6 processes): 172 MB at n=1e4, 511 MB at n=1e5: about 4 GB expected at n=1e6, plus a ~2 GB SVMlight file in TMPDIR."
+      }
+    },
+    {
+      "impl": "ydf",
+      "method": "boosting",
+      "version": "0.17.0",
+      "date": "2026-11-02",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "exact",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "exact",
+      "status": "ok",
+      "notes": "GradientBoostedTreesLearner, uv venv Python 3.13, pip wheel (--exclude-newer 2026-11-03). max_depth=7: YDF counts levels of nodes (max_depth=1 is a lone root), so 7 means 6 levels of splits. shrinkage=0.1, subsample=1.0, all features, validation_ratio=0, early_stopping=NONE, num_threads=T; growing_strategy LOCAL (depth-wise) and min_examples=5 left at their defaults. exact = default numerical splits on presorted raw values; hist = discretize_numerical_columns=True with 255 bins. Data passed as a dict of numpy columns."
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "2.0.1.2",
+      "date": "2013-11-30",
+      "date_source": "GitHub tag jenkins-rel-ito-2 of h2oai/h2o-2 (and the dates in the zip)",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-2.0.1.2. The h2o.jar of the release zip h2o-2.0.1.2.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-ito/2/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. H2O-2 (h2o classic), GBM marked Beta. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it; H2O-2's -nthreads only caps the size of one pool); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-2 REST API: /2/ImportFiles2, /2/Parse2, /2/GBM with classification=0 (regression), /2/Predict, /2/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6 and at most 63 leaves), learn_rate=0.1, min_rows=10, nbins=255, the rest at the release's defaults. No row or column sampling and no early stopping in this release; it scores the training set after every tree (an O(n) pass, cannot be turned off). Rough timings (rough.py, s per 200 trees): 140 at n=1e5, 1370 at n=1e6 (timed by hand through curl, 1-s resolution)."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "2.2.0.1",
+      "date": "2014-02-02",
+      "date_source": "Last-Modified of the release zip in H2O's download bucket",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-2.2.0.1. The h2o.jar of the release zip h2o-2.2.0.1.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-jacobi/1/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. H2O-2 (h2o classic). Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it; H2O-2's -nthreads only caps the size of one pool); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-2 REST API: /2/ImportFiles2, /2/Parse2, /2/GBM with classification=0 (regression), /2/Predict, /2/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, the rest at the release's defaults. No row or column sampling and no early stopping in this release; it scores the training set after every tree (an O(n) pass, cannot be turned off). Rough timings (rough.py, s per 200 trees): 35.5 at n=1e5, 314 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "2.4.2.1",
+      "date": "2014-05-05",
+      "date_source": "Last-Modified of the release zip in H2O's download bucket",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "failed",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-2.4.2.1 (zip from h2o-release.s3.amazonaws.com/h2o/rel-kepler/1/, same env as the other H2O-2 releases). The JVM dies at start-up: ExceptionInInitializerError from 'java.io.IOException: invalid constant type: 18', i.e. the javassist of this release cannot read a Java 8 class file (constant 18 is invokedynamic). 2.2.0.1 and 2.6.0.12 run on the same JDK 8, and there is no JDK 7 for arm64 macOS. Not needed for the frontier: 2.2.0.1 and 2.6.0.12, on either side, differ by a factor 1.08 at n=1e7."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "2.6.0.12",
+      "date": "2014-08-18",
+      "date_source": "Last-Modified of the release zip in H2O's download bucket",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-2.6.0.12. The h2o.jar of the release zip h2o-2.6.0.12.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-lagrange/12/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. H2O-2 (h2o classic). Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it; H2O-2's -nthreads only caps the size of one pool); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-2 REST API: /2/ImportFiles2, /2/Parse2, /2/GBM with classification=0 (regression), /2/Predict, /2/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, the rest at the release's defaults. No row or column sampling and no early stopping in this release; it scores the training set after every tree (an O(n) pass, cannot be turned off). Rough timings (rough.py, s per 200 trees): 30.8 at n=1e5, 290 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "2.8.6.2",
+      "date": "2015-03-13",
+      "date_source": "GitHub tag jenkins-rel-nunes-2 of h2oai/h2o-2",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-2.8.6.2. The h2o.jar of the release zip h2o-2.8.6.2.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-nunes/2/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. The last H2O-2 release. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it; H2O-2's -nthreads only caps the size of one pool); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-2 REST API: /2/ImportFiles2, /2/Parse2, /2/GBM with classification=0 (regression), /2/Predict, /2/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6 and 67 leaves at most: H2O-2's leaf count is off, the test predictions are those of 3.0.0.7 to 9 digits), learn_rate=0.1, min_rows=10, nbins=255, the rest at the release's defaults. No row or column sampling and no early stopping in this release; it scores the training set after every tree (an O(n) pass, cannot be turned off). Rough timings (rough.py, s per 200 trees): 41.7 at n=1e5, about 310 at n=1e6 (by hand through curl)."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.0.0.7",
+      "date": "2015-05-18",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.0.0.7. The h2o.jar of the release zip h2o-3.0.0.7.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-shannon/7/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. The first H2O-3 release still in the bucket (3.0.0.2 and 3.0.0.11 are gone, 403). Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6 and at most 64 leaves), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, (not in this release: nbins_top_level, sample_rate, col_sample_rate, col_sample_rate_per_tree, stopping_rounds, score_tree_interval; r2_stopping stays at its default 0.999999, never reached), the rest at the release's defaults. It scores the training set during training on a timer (at most every few seconds and 10% of the time), which cannot be turned off. Rough timings (rough.py, s per 200 trees): 28.8 at n=1e5, 291 at n=1e6. Its cost per tree grows with the number of trees (the timed scoring predicts with the whole ensemble, and in this release apparently without the 10% cap): at n=1e6, 1.24 s per tree between W=2 and 8 but 2.64 between 8 and 18, so the harness's 527 s per 200 trees at n=1e6 (44 at 1e5) is well above the rough 291 from W=5 and 25."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.4.0.1",
+      "date": "2015-10-10",
+      "date_source": "Last-Modified of the release zip in H2O's download bucket",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.4.0.1. The h2o.jar of the release zip h2o-3.4.0.1.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-slotnick/1/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, (not in this release: col_sample_rate_per_tree, stopping_rounds, score_tree_interval; r2_stopping stays at its default 0.999999, never reached), the rest at the release's defaults. It scores the training set during training on a timer (at most every few seconds and 10% of the time), which cannot be turned off. Rough timings (rough.py, s per 200 trees): 29.2 at n=1e5, 227 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.6.0.2",
+      "date": "2015-11-05",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.6.0.2. The h2o.jar of the release zip h2o-3.6.0.2.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-tibshirani/2/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, stopping_rounds=0, (not in this release: col_sample_rate_per_tree, score_tree_interval), the rest at the release's defaults. It scores the training set during training on a timer (at most every few seconds and 10% of the time), which cannot be turned off. Rough timings (rough.py, s per 200 trees): 26.8 at n=1e5, 229 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.6.0.9",
+      "date": "2015-12-07",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.6.0.9. The h2o.jar of the release zip h2o-3.6.0.9.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-tibshirani/9/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, stopping_rounds=0, (not in this release: col_sample_rate_per_tree, score_tree_interval), the rest at the release's defaults. It scores the training set during training on a timer (at most every few seconds and 10% of the time), which cannot be turned off. Rough timings (rough.py, s per 200 trees): 26.3 at n=1e5, 228 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.8.0.1",
+      "date": "2016-02-10",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.8.0.1. The h2o.jar of the release zip h2o-3.8.0.1.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-tukey/1/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, col_sample_rate_per_tree=1, stopping_rounds=0, (not in this release: score_tree_interval), the rest at the release's defaults. It scores the training set during training on a timer (at most every few seconds and 10% of the time), which cannot be turned off. Rough timings (rough.py, s per 200 trees): 21.9 at n=1e5, 135 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.8.1.1",
+      "date": "2016-03-03",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.8.1.1. The h2o.jar of the release zip h2o-3.8.1.1.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-turan/1/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, col_sample_rate_per_tree=1, stopping_rounds=0, score_tree_interval=W (scores once, at the end), the rest at the release's defaults. Rough timings (rough.py, s per 200 trees): 22.2 at n=1e5, 133 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.8.1.4",
+      "date": "2016-03-16",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.8.1.4. The h2o.jar of the release zip h2o-3.8.1.4.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-turan/4/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, col_sample_rate_per_tree=1, stopping_rounds=0, score_tree_interval=W (scores once, at the end), the rest at the release's defaults. Rough timings (rough.py, s per 200 trees): 22.9 at n=1e5, 132 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.8.2.1",
+      "date": "2016-04-07",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.8.2.1. The h2o.jar of the release zip h2o-3.8.2.1.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-turchin/1/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, col_sample_rate_per_tree=1, stopping_rounds=0, score_tree_interval=W (scores once, at the end), the rest at the release's defaults. Rough timings (rough.py, s per 200 trees): 25.9 at n=1e5, 105 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.8.2.5",
+      "date": "2016-05-19",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.8.2.5. The h2o.jar of the release zip h2o-3.8.2.5.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-turchin/5/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, col_sample_rate_per_tree=1, stopping_rounds=0, score_tree_interval=W (scores once, at the end), the rest at the release's defaults. Rough timings (rough.py, s per 200 trees): 29.3 at n=1e5, 105 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.10.0.10",
+      "date": "2016-11-07",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.10.0.10. The h2o.jar of the release zip h2o-3.10.0.10.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-turing/10/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, col_sample_rate_per_tree=1, stopping_rounds=0, score_tree_interval=W (scores once, at the end), the rest at the release's defaults. Rough timings (rough.py, s per 200 trees): 24.2 at n=1e5, 102 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.10.1.2",
+      "date": "2016-12-14",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.10.1.2. The h2o.jar of the release zip h2o-3.10.1.2.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-turnbull/2/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, col_sample_rate_per_tree=1, stopping_rounds=0, score_tree_interval=W (scores once, at the end), the rest at the release's defaults. Rough timings (rough.py, s per 200 trees): 10.5 at n=1e5, 77 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.10.4.5",
+      "date": "2017-04-19",
+      "date_source": "H2O-3 Changes.md",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o-3.10.4.5. The h2o.jar of the release zip h2o-3.10.4.5.zip from H2O's download bucket (h2o-release.s3.amazonaws.com/h2o/rel-ueno/5/), unmodified, in a micromamba conda-forge env with OpenJDK 8 (Zulu 8.0.514, native arm64; these releases predate Java 9) and Python 3.12 with numpy for the driver. Driver bench_h2o_rest.py (`run` selects it for h2o 2.x to 3.10.x): a fresh single-node H2O on a free local port, java -Xmx10g -XX:ActiveProcessorCount=T -jar h2o.jar -nthreads T (the processor count because H2O sizes its fork/join pools from it); data imported from CSV files written at full precision (untimed), fit_s from the request that starts the GBM to the end of its job, polled every 10 ms; version from the cloud status (/Cloud.json or /3/Cloud). H2O-3 REST API: /3/ImportFiles, /3/ParseSetup, /3/Parse, /3/ModelBuilders/gbm, /3/Predictions, /3/DownloadDataset. ntrees=W, max_depth=6 (levels of splits: the model reports depth 6 and at most 64 leaves), learn_rate=0.1, min_rows=10, nbins=255, distribution=gaussian, score_each_iteration=false, seed=0, nbins_top_level=255, sample_rate=1, col_sample_rate=1, col_sample_rate_per_tree=1, stopping_rounds=0, score_tree_interval=W (scores once, at the end), the rest at the release's defaults. Rough timings (rough.py, s per 200 trees): 12.4 at n=1e5, 78 at n=1e6."
+      }
+    },
+    {
+      "impl": "h2o",
+      "method": "boosting",
+      "version": "3.46.0.12",
+      "date": "2026-08-12",
+      "date_source": "PyPI upload (sdist)",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "ok",
+      "notes": "H2OGradientBoostingEstimator. Substitute for 3.48.0.1 (2026-11-27), whose JVM refuses to start without a commercial license key ('H2O LICENSE ERROR'); 3.46.0.12 is the latest release that runs as open source. uv venv Python 3.13, the PyPI sdist bundles h2o.jar, system OpenJDK 21. The driver starts a fresh local JVM with -nthreads T (never attaches to a running one), imports the data through a Parquet file and times model.train() only. ntrees=W, max_depth=6 (H2O counts levels of splits: checked 6 and at most 64 leaves in the model summary), learn_rate=0.1, sample_rate, col_sample_rate and col_sample_rate_per_tree 1, nbins=nbins_top_level=255 (default 20 and 1024; H2O's histograms are adaptive per node), stopping_rounds=0, score_tree_interval=W so that it scores once at the end. Distribution gaussian; min_rows=10 and the rest at their defaults. JVM heap cap 16 GB (TL_H2O_MEM_GB).",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh h2o. The same uv venv as on Linux (Python 3.13, PyPI sdist with the jar, --exclude-newer 2026-08-13); Java: the system's JDK 25.0.2 (/usr/bin/java), which h2o-py finds on its own. Same driver and settings; `run` caps the JVM heap at 10 GB on macOS (TL_H2O_MEM_GB). Rough timings (s per 200 trees): 13.5 at n=1e5, 72.8 at n=1e6; peak RSS summed over the process tree 6.6 GB at n=1e6."
+      }
+    },
+    {
+      "impl": "thundergbm",
+      "method": "boosting",
+      "version": "0.3.17",
+      "date": "2022-09-13",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "gpu_hist",
+          "device": "gpu"
+        },
+        {
+          "name": "gpu_exact",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "gpu_hist",
+      "status": "ok",
+      "notes": "TGBMRegressor, uv venv Python 3.10 (--exclude-newer 2022-09-14: scikit-learn 1.1.2, numpy 1.23.3). The py3-none-any wheel bundles libthundergbm.so built for CUDA 11: it needs libcusparse.so.11, taken from the nvidia-cusparse-cu11 wheel through LD_LIBRARY_PATH in `run`, and it contains only sm_52 cubins plus PTX, which the driver JIT-compiles for sm_86 on first use (~40 s with one thread); `run` points CUDA_CACHE_PATH to a private cache that setup.sh fills. Runs on the GPU (seen in nvidia-smi; the package has no CPU path). gpu_hist = tree_method 'hist' (what the default 'auto' picks for p=100), gpu_exact = 'exact'. depth=6 (levels of splits), learning_rate=0.1 (default 1), max_num_bin=255, no column sampling, no bagging; lambda=1, gamma=1, min_child_weight=1 left at their defaults. Dense X goes through scipy CSR as the wrapper requires (inside fit_s). The package has no __version__: version is that of the installed distribution (importlib.metadata). On a Blackwell card (RTX PRO 5000, RTX 5060 Ti): runs; the one-time compile of its GPU code takes about 8 minutes there, done by setup.sh."
+    },
+    {
+      "impl": "jforests",
+      "method": "boosting",
+      "version": "0.0.1",
+      "date": "2011-09-01",
+      "date_source": "Google Code archive, downloads page (release date of jforests-0.0.1.jar, 2011-09-01 23:17 UTC); also the first commit of the git repository",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh jforests-0.0.1. jforests-0.0.1.jar from the Google Code archive of the project (storage.googleapis.com/google-code-archive-downloads/v2/code.google.com/jforests/jforests-0.0.1.jar), SHA-1 c5bd071d7028cfe0ca486a765a053808b0f76ce7 as listed in the archive's downloads page, unmodified (bundles jopt-simple; its code matches the first commit of github.com/yasserg/jforests, 2011-09-01). JDK: conda-forge openjdk 8.0.514 (Zulu 8.98, native arm64) in a micromamba env (the jars are Java 5 bytecode; in a one-off run on the system's JDK 25, 0.3 took 0.28 s per tree at n=1e5 against 0.32, within the noise of these timings). Driver BenchJforests.java, compiled by `run` against the release's jar, run as java -Xmx10g (TL_JFORESTS_MEM_GB) -XX:ActiveProcessorCount=T. Config hist: jforests' GradientBoosting of RegressionTrees (its learning.algorithm GradientBoosting-RegressionTree: each tree fits the residuals, i.e. squared error; not LambdaMART), with boosting.num-trees=W, boosting.learning-rate=0.1 (default 1), trees.num-leaves=64 (default 50) and params.num-threads=T (default: all processors; the features are split into T chunks, each building its histograms and finding its best split in a thread pool). The rest at the release's defaults: no row or feature sampling (boosting.sub-sampling and trees.feature-sampling 1), leaves of at least 0.25% of the training rows (trees.min-instance-percentage-per-leaf: 25 rows at n=1e4, 250 at 1e5, 2500 at 1e6), leaf outputs capped at 100, no randomized splits, seed 1. Departures from the settings: the trees grow best-first to 64 leaves with no depth limit, because jforests has none; and the bins. jforests has no option for the number of bins: its generate-bin pipeline (FeatureAnalyzer, DiscreteSparseTextFileGenerator, BinaryFileGenerator) rescales each feature linearly from [min, max] to the integers 0..32766 and makes one bin per distinct integer. The driver does the same in memory from the raw float64 files (min and max of the training set; the test set rescaled with them) instead of through SVMlight text files: 8693 bins per feature at n=1e4, 31307 at 1e5, at most 32767, against the 255/256 of the settings. Checked against jforests' own Runner --cmd=generate-bin on an SVMlight file of the n=1e4 training set: the same bins and bin boundaries for all 100 features, in all three releases. That check needed zero targets: jforests' text reader parses the label as an integer (Integer.parseInt; ranking relevances and class labels), so its command-line tools cannot train on real-valued targets at all, while its classes, which the driver calls directly, work in doubles (Dataset.targets, the residuals of GradientBoosting). Each of the 64 leaves gets its own histograms (count, weighted count and sum of targets per bin and feature, 20 bytes each), allocated once and reused: about 4 GB from n=1e5 on, which sets the memory, and the bins also cost time (clearing, subtracting and scanning 32767 bins per feature and node) that does not grow with n. No validation set, hence no early stopping and no evaluation during training: 0.0.1 and 0.3 throw a NullPointerException without one (in GradientBoosting.preprocess, the one place that does not check for it), so the driver subclasses GradientBoosting with the check that upstream added in 2014 (commit 0a32f85, in 0.5); the jars are unmodified. The driver checks that the ensemble has W trees and reports their largest number of leaves (64). fit_s: the binning and the training; test predictions with LearningUtils.updateScores on the binned test set. Version: the jars carry none that tells the releases apart (0.0.1 and 0.3 both have pom.properties 0.0.1-SNAPSHOT), so the driver looks the SHA-1 of the loaded jar up in its table of the published ones, after checking that it was loaded from the release's env. Rough timings (s per 200 trees, from two work amounts, on a machine shared with other jobs): 19.9 at n=1e4 (W 50 and 250), 61 at n=1e5 (W 10 and 60; 42 in an earlier, busier run, W 10 and 40). Peak RSS at n=1e5 with -Xmx10g: 4.1 to 4.7 GB. Memory: the heap needs about 4.5 GB at n=1e5 (-Xmx4.4g ran, slowly; -Xmx4.5g once ran out), almost all of it the histograms (64 leaves x 100 features x 31307 bins x 20 bytes = 4.0 GB), which reach at most 4.2 GB (32767 bins) whatever n: about 5.5 GB of heap at n=1e6 with the raw data (0.8 GB, during the binning) and the bins (0.2 GB), so the default -Xmx10g is enough. `run` passes -XX:+ExitOnOutOfMemoryError: out of memory, the threads of jforests' pool otherwise keep the JVM alive, idle. On this data the three releases build the same model (the same test RMSE at every W)."
+      }
+    },
+    {
+      "impl": "jforests",
+      "method": "boosting",
+      "version": "0.3",
+      "date": "2011-11-23",
+      "date_source": "Google Code archive, downloads page (release date of jforests-0.3.jar, 2011-11-23 06:24 UTC)",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh jforests-0.3. jforests-0.3.jar from the Google Code archive of the project (storage.googleapis.com/google-code-archive-downloads/v2/code.google.com/jforests/jforests-0.3.jar), SHA-1 0e8441d9413c8c8d0d765d8b9478db57623b8528 as listed in the archive's downloads page, unmodified ('Important bug fix' after 0.2 of the day before). Its TreeLearner, Histogram and RegressionHistogram differ from 0.0.1's (compared by javap; the histogram changes are debugging output: an empty line on stdout when a subtracted count would go negative or a leaf is empty), code that is in no commit of the git repository. On this data it builds the same models as 0.0.1. JDK: conda-forge openjdk 8.0.514 (Zulu 8.98, native arm64) in a micromamba env (the jars are Java 5 bytecode; in a one-off run on the system's JDK 25, 0.3 took 0.28 s per tree at n=1e5 against 0.32, within the noise of these timings). Driver BenchJforests.java, compiled by `run` against the release's jar, run as java -Xmx10g (TL_JFORESTS_MEM_GB) -XX:ActiveProcessorCount=T. Config hist: jforests' GradientBoosting of RegressionTrees (its learning.algorithm GradientBoosting-RegressionTree: each tree fits the residuals, i.e. squared error; not LambdaMART), with boosting.num-trees=W, boosting.learning-rate=0.1 (default 1), trees.num-leaves=64 (default 50) and params.num-threads=T (default: all processors; the features are split into T chunks, each building its histograms and finding its best split in a thread pool). The rest at the release's defaults: no row or feature sampling (boosting.sub-sampling and trees.feature-sampling 1), leaves of at least 0.25% of the training rows (trees.min-instance-percentage-per-leaf: 25 rows at n=1e4, 250 at 1e5, 2500 at 1e6), leaf outputs capped at 100, no randomized splits, seed 1. Departures from the settings: the trees grow best-first to 64 leaves with no depth limit, because jforests has none; and the bins. jforests has no option for the number of bins: its generate-bin pipeline (FeatureAnalyzer, DiscreteSparseTextFileGenerator, BinaryFileGenerator) rescales each feature linearly from [min, max] to the integers 0..32766 and makes one bin per distinct integer. The driver does the same in memory from the raw float64 files (min and max of the training set; the test set rescaled with them) instead of through SVMlight text files: 8693 bins per feature at n=1e4, 31307 at 1e5, at most 32767, against the 255/256 of the settings. Checked against jforests' own Runner --cmd=generate-bin on an SVMlight file of the n=1e4 training set: the same bins and bin boundaries for all 100 features, in all three releases. That check needed zero targets: jforests' text reader parses the label as an integer (Integer.parseInt; ranking relevances and class labels), so its command-line tools cannot train on real-valued targets at all, while its classes, which the driver calls directly, work in doubles (Dataset.targets, the residuals of GradientBoosting). Each of the 64 leaves gets its own histograms (count, weighted count and sum of targets per bin and feature, 20 bytes each), allocated once and reused: about 4 GB from n=1e5 on, which sets the memory, and the bins also cost time (clearing, subtracting and scanning 32767 bins per feature and node) that does not grow with n. No validation set, hence no early stopping and no evaluation during training: 0.0.1 and 0.3 throw a NullPointerException without one (in GradientBoosting.preprocess, the one place that does not check for it), so the driver subclasses GradientBoosting with the check that upstream added in 2014 (commit 0a32f85, in 0.5); the jars are unmodified. The driver checks that the ensemble has W trees and reports their largest number of leaves (64). fit_s: the binning and the training; test predictions with LearningUtils.updateScores on the binned test set. Version: the jars carry none that tells the releases apart (0.0.1 and 0.3 both have pom.properties 0.0.1-SNAPSHOT), so the driver looks the SHA-1 of the loaded jar up in its table of the published ones, after checking that it was loaded from the release's env. Rough timings (s per 200 trees, from two work amounts, on a machine shared with other jobs): 18.9 at n=1e4 (W 50 and 250), 64 at n=1e5 (W 10 and 60; 52 in an earlier, busier run, W 10 and 40). Peak RSS at n=1e5 with -Xmx10g: 4.3 to 4.8 GB. Memory: the heap needs about 4.5 GB at n=1e5 (-Xmx4.4g ran, slowly; -Xmx4.5g once ran out), almost all of it the histograms (64 leaves x 100 features x 31307 bins x 20 bytes = 4.0 GB), which reach at most 4.2 GB (32767 bins) whatever n: about 5.5 GB of heap at n=1e6 with the raw data (0.8 GB, during the binning) and the bins (0.2 GB), so the default -Xmx10g is enough. `run` passes -XX:+ExitOnOutOfMemoryError: out of memory, the threads of jforests' pool otherwise keep the JVM alive, idle. On this data the three releases build the same model (the same test RMSE at every W)."
+      }
+    },
+    {
+      "impl": "jforests",
+      "method": "boosting",
+      "version": "0.5",
+      "date": "2014-07-07",
+      "date_source": "git commit 'release 0.5' (9ba26f9) and tag v0.5 of github.com/yasserg/jforests",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "hist",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh jforests-0.5. The latest state of github.com/yasserg/jforests: its last commit (9884e15, 2020-05-14) and every commit after 'release 0.5' (9ba26f9, 2014-07-07) change only README files, so this is the jar releases/jforests-0.5.jar of that commit (raw.githubusercontent.com, SHA-1 4a77b176e659f6571103dfab6058609675b6de3e), built by the maintainers in July 2014 (pom.properties 0.0.5-SNAPSHOT; bundles jopt-simple and junit), unmodified, rather than a build from source. Changes since 0.0.1 in the git history (2014): an optional validation set for GradientBoosting, an optional constant minimum leaf size (trees.min-instance-per-leaf, default -1: the percentage), int-sized bins, gzip input, more ranking metrics; not 0.3's changes to the histograms, which the git history never had. JDK: conda-forge openjdk 8.0.514 (Zulu 8.98, native arm64) in a micromamba env (the jars are Java 5 bytecode; in a one-off run on the system's JDK 25, 0.3 took 0.28 s per tree at n=1e5 against 0.32, within the noise of these timings). Driver BenchJforests.java, compiled by `run` against the release's jar, run as java -Xmx10g (TL_JFORESTS_MEM_GB) -XX:ActiveProcessorCount=T. Config hist: jforests' GradientBoosting of RegressionTrees (its learning.algorithm GradientBoosting-RegressionTree: each tree fits the residuals, i.e. squared error; not LambdaMART), with boosting.num-trees=W, boosting.learning-rate=0.1 (default 1), trees.num-leaves=64 (default 50) and params.num-threads=T (default: all processors; the features are split into T chunks, each building its histograms and finding its best split in a thread pool). The rest at the release's defaults: no row or feature sampling (boosting.sub-sampling and trees.feature-sampling 1), leaves of at least 0.25% of the training rows (trees.min-instance-percentage-per-leaf: 25 rows at n=1e4, 250 at 1e5, 2500 at 1e6), leaf outputs capped at 100, no randomized splits, seed 1. Departures from the settings: the trees grow best-first to 64 leaves with no depth limit, because jforests has none; and the bins. jforests has no option for the number of bins: its generate-bin pipeline (FeatureAnalyzer, DiscreteSparseTextFileGenerator, BinaryFileGenerator) rescales each feature linearly from [min, max] to the integers 0..32766 and makes one bin per distinct integer. The driver does the same in memory from the raw float64 files (min and max of the training set; the test set rescaled with them) instead of through SVMlight text files: 8693 bins per feature at n=1e4, 31307 at 1e5, at most 32767, against the 255/256 of the settings. Checked against jforests' own Runner --cmd=generate-bin on an SVMlight file of the n=1e4 training set: the same bins and bin boundaries for all 100 features, in all three releases. That check needed zero targets: jforests' text reader parses the label as an integer (Integer.parseInt; ranking relevances and class labels), so its command-line tools cannot train on real-valued targets at all, while its classes, which the driver calls directly, work in doubles (Dataset.targets, the residuals of GradientBoosting). Each of the 64 leaves gets its own histograms (count, weighted count and sum of targets per bin and feature, 20 bytes each), allocated once and reused: about 4 GB from n=1e5 on, which sets the memory, and the bins also cost time (clearing, subtracting and scanning 32767 bins per feature and node) that does not grow with n. No validation set, hence no early stopping and no evaluation during training: 0.0.1 and 0.3 throw a NullPointerException without one (in GradientBoosting.preprocess, the one place that does not check for it), so the driver subclasses GradientBoosting with the check that upstream added in 2014 (commit 0a32f85, in 0.5); the jars are unmodified. The driver checks that the ensemble has W trees and reports their largest number of leaves (64). fit_s: the binning and the training; test predictions with LearningUtils.updateScores on the binned test set. Version: the jars carry none that tells the releases apart (0.0.1 and 0.3 both have pom.properties 0.0.1-SNAPSHOT), so the driver looks the SHA-1 of the loaded jar up in its table of the published ones, after checking that it was loaded from the release's env. Rough timings (s per 200 trees, from two work amounts, on a machine shared with other jobs): 18.6 at n=1e4 (W 50 and 250), 62 at n=1e5 (W 10 and 60; 45 in an earlier, busier run, W 10 and 40). Peak RSS at n=1e5 with -Xmx10g: 3.8 to 4.9 GB. Memory: the heap needs about 4.5 GB at n=1e5 (-Xmx4.4g ran, slowly; -Xmx4.5g once ran out), almost all of it the histograms (64 leaves x 100 features x 31307 bins x 20 bytes = 4.0 GB), which reach at most 4.2 GB (32767 bins) whatever n: about 5.5 GB of heap at n=1e6 with the raw data (0.8 GB, during the binning) and the bins (0.2 GB), so the default -Xmx10g is enough. `run` passes -XX:+ExitOnOutOfMemoryError: out of memory, the threads of jforests' pool otherwise keep the JVM alive, idle. On this data the three releases build the same model (the same test RMSE at every W)."
+      }
+    }
+  ]
+}

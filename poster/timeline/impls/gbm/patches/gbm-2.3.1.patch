@@ -1,0 +1,26 @@
+diff -ruN a/gbm/R/gbm-internals.R b/gbm/R/gbm-internals.R
+--- a/gbm/R/gbm-internals.R	2026-07-04 23:40:06.000000000 +0000
++++ b/gbm/R/gbm-internals.R	2026-12-03 16:10:14.359013349 +0000
+@@ -114,8 +114,8 @@
+   if(id < 1) {
+     stop("interaction.depth must be at least 1.")
+   }
+-  else if(id > 49) {
+-    stop("interaction.depth must be less than 50. You should also ask yourself why you want such large interaction terms. A value between 1 and 5 should be sufficient for most applications.")
++  else if(id > 63) {
++    stop("interaction.depth must be less than 64. You should also ask yourself why you want such large interaction terms. A value between 1 and 5 should be sufficient for most applications.")
+   }
+   invisible(id)
+ }
+diff -ruN a/gbm/src/node_factory.h b/gbm/src/node_factory.h
+--- a/gbm/src/node_factory.h	2026-01-21 20:18:23.000000000 +0000
++++ b/gbm/src/node_factory.h	2026-12-03 16:10:14.358013367 +0000
+@@ -23,7 +23,7 @@
+ #include "node_continuous.h"
+ #include "node_categorical.h"
+ 
+-#define NODEFACTORY_NODGBM_RESERVE ((unsigned long)101)
++#define NODEFACTORY_NODGBM_RESERVE ((unsigned long)256)
+ 
+ class CNodeFactory
+ {

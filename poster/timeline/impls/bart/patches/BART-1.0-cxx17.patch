@@ -1,0 +1,43 @@
+--- a/configure
++++ b/configure
+@@ -1779,10 +1779,10 @@
+ 
+ 
+ 
+-CXX1X=`"${R_HOME}/bin/R" CMD config CXX1X`
+-CXX1XSTD=`"${R_HOME}/bin/R" CMD config CXX1XSTD`
+-CXX="${CXX1X} ${CXX1XSTD}"
+-CXXFLAGS=`"${R_HOME}/bin/R" CMD config CXX1XFLAGS`
++CXX17=`"${R_HOME}/bin/R" CMD config CXX17`
++CXX17STD=`"${R_HOME}/bin/R" CMD config CXX17STD`
++CXX="${CXX17} ${CXX17STD}"
++CXXFLAGS=`"${R_HOME}/bin/R" CMD config CXX17FLAGS`
+ 
+ ac_ext=cpp
+ ac_cpp='$CXXCPP $CPPFLAGS'
+--- a/configure.ac
++++ b/configure.ac
+@@ -12,10 +12,10 @@
+ dnl derived from the ARTP2 R package v 0.9.30
+ AC_INIT([BART],[1.0],[],[],[])
+ 
+-CXX1X=`"${R_HOME}/bin/R" CMD config CXX1X`
+-CXX1XSTD=`"${R_HOME}/bin/R" CMD config CXX1XSTD`
+-CXX="${CXX1X} ${CXX1XSTD}"
+-CXXFLAGS=`"${R_HOME}/bin/R" CMD config CXX1XFLAGS`
++CXX17=`"${R_HOME}/bin/R" CMD config CXX17`
++CXX17STD=`"${R_HOME}/bin/R" CMD config CXX17STD`
++CXX="${CXX17} ${CXX17STD}"
++CXXFLAGS=`"${R_HOME}/bin/R" CMD config CXX17FLAGS`
+ 
+ AC_LANG(C++)
+ dnl this the meat of R's m4/openmp.m4
+--- a/src/Makevars.in
++++ b/src/Makevars.in
+@@ -1,5 +1,5 @@
+ 
+-CXX_STD = CXX11
++CXX_STD = CXX17
+ PKG_CXXFLAGS = @OPENMP_CXXFLAGS@
+ PKG_LIBS = @OPENMP_CXXFLAGS@
+ 

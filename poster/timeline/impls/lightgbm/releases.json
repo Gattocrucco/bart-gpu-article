@@ -1,0 +1,195 @@
+{
+  "family": "lightgbm",
+  "work_unit": "tree",
+  "work_min": 2,
+  "work_max": 400,
+  "releases": [
+    {
+      "impl": "lightgbm",
+      "method": "boosting",
+      "version": "1",
+      "date": "2017-04-24",
+      "date_source": "GitHub tag v1 of microsoft/LightGBM",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "Built from source at tag v1 (commit 566ad91) with the system gcc 13.3 and cmake, using the project's own flags (-O3, OpenMP, no -march), plus patches/v1-missing-include.patch (adds #include <limits>). The Python package of the same tag is installed with setup.py into a micromamba conda-forge Python 3.6 env with numpy and scipy. Only the serial histogram learner exists (the OpenCL learner arrives in 2.0.3). At this tag the Python package calls itself 0.1 (__version__ and setup.py), so when it says 0.1 the driver reports the tag recorded by setup.sh in envs/lightgbm-1/TL_VERSION, adds the commit to the result line, and prints the path of the loaded lib_lightgbm.so to stderr. With max_depth=6, num_leaves=64 and the default min_data_in_leaf=20 the trees have ~30-40 leaves at n=1e4.",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh. Tag v1 (566ad91) built with Apple clang 21 instead of gcc, the project's flags (-O3, no -march) plus patches/v1-missing-include.patch, OpenMP via -Xpreprocessor -fopenmp against conda-forge llvm-openmp 23.1.6 (LLVM libomp, not libgomp) in the env, linked by full path with an rpath; CMake 4 needs -DCMAKE_POLICY_VERSION_MINIMUM=3.5 and the OpenMP_* cache variables. The library is still named lib_lightgbm.so. Python package of the tag installed with setup.py into a micromamba conda-forge Python 3.8 env (no Python 3.6 for osx-arm64) with numpy 1.24.4, scipy 1.10.1. Threads: num_threads=T (libomp); n=1e5, 100 trees: 3.1 s at 1 thread, 1.6 s at 6. Peak RSS (W=10): 104 MB at n=1e4, 300 MB at n=1e5: about 2.3 GB expected at n=1e6."
+      }
+    },
+    {
+      "impl": "lightgbm",
+      "method": "boosting",
+      "version": "2.0.2",
+      "date": "2017-06-20",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "lightgbm",
+      "method": "boosting",
+      "version": "2.1.0",
+      "date": "2018-01-25",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "lightgbm",
+      "method": "boosting",
+      "version": "2.2.0",
+      "date": "2018-09-18",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "lightgbm",
+      "method": "boosting",
+      "version": "2.3.0",
+      "date": "2019-09-29",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "lightgbm",
+      "method": "boosting",
+      "version": "3.0.0",
+      "date": "2020-09-01",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "lightgbm",
+      "method": "boosting",
+      "version": "3.2.0",
+      "date": "2021-03-22",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "lightgbm",
+      "method": "boosting",
+      "version": "3.3.0",
+      "date": "2021-10-09",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [],
+      "default_config": null,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "impl": "lightgbm",
+      "method": "boosting",
+      "version": "4.0.0",
+      "date": "2023-07-13",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "cuda",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "cuda config only (the CUDA learner rewritten by the LightGBM team, device_type='cuda', first released in 4.0.0; 3.1-3.3.5 have only an older experimental CUDA learner, ported from the OpenCL one, which their docs advise against where OpenCL works). Built from the PyPI sdist with USE_CUDA=ON into envs/lightgbm-4.0.0-cuda, which `run` selects for config cuda, against CUDA 12.8 (nvcc, runtime, CCCL unpacked by setup.sh from NVIDIA's Ubuntu 24.04 apt repository into envs/, not installed): the release's own architecture flags (sm_60 to sm_86 plus PTX for compute_86) include sm_60-sm_70, which CUDA 13 rejects. No source patch, CUDA runtime linked statically, no NCCL needed. uv Python 3.11 venv, build and run dependencies as of 2023-07-14. On a Blackwell card (RTX 5060 Ti): runs; its GPU code (PTX for compute_86) is compiled on the fly once (16 s, done by setup.sh)."
+    },
+    {
+      "impl": "lightgbm",
+      "method": "boosting",
+      "version": "4.3.0",
+      "date": "2024-01-26",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "cuda",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "cuda config only (the CUDA learner rewritten by the LightGBM team, device_type='cuda', first released in 4.0.0; 3.1-3.3.5 have only an older experimental CUDA learner, ported from the OpenCL one, which their docs advise against where OpenCL works). Built from the PyPI sdist with USE_CUDA=ON into envs/lightgbm-4.3.0-cuda, which `run` selects for config cuda, against CUDA 12.8 (nvcc, runtime, CCCL unpacked by setup.sh from NVIDIA's Ubuntu 24.04 apt repository into envs/, not installed): the release's own architecture flags (sm_60 to sm_90 plus PTX for compute_90) include sm_60-sm_70, which CUDA 13 rejects. No source patch, CUDA runtime linked statically, no NCCL needed. uv Python 3.12 venv, build and run dependencies as of 2024-01-27. On a Blackwell card (RTX 5060 Ti): runs; its GPU code (PTX for compute_90) is compiled on the fly once (20 s, done by setup.sh)."
+    },
+    {
+      "impl": "lightgbm",
+      "method": "boosting",
+      "version": "4.6.0",
+      "date": "2025-02-15",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "cuda",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "cuda config only (the CUDA learner rewritten by the LightGBM team, device_type='cuda', first released in 4.0.0; 3.1-3.3.5 have only an older experimental CUDA learner, ported from the OpenCL one, which their docs advise against where OpenCL works). Built from the PyPI sdist with USE_CUDA=ON into envs/lightgbm-4.6.0-cuda, which `run` selects for config cuda, against CUDA 12.8 (nvcc, runtime, CCCL unpacked by setup.sh from NVIDIA's Ubuntu 24.04 apt repository into envs/, not installed): the release's own architecture flags (sm_60 to sm_120 plus PTX for compute_120) include sm_60-sm_70, which CUDA 13 rejects. No source patch, CUDA runtime linked statically, no NCCL needed. uv Python 3.12 venv, build and run dependencies as of 2025-02-16. On a Blackwell card (RTX 5060 Ti): runs, with native sm_120 code (warm-up run 1.2 s)."
+    },
+    {
+      "impl": "lightgbm",
+      "method": "boosting",
+      "version": "4.7.0",
+      "date": "2026-07-18",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "cpu",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu",
+          "device": "gpu"
+        },
+        {
+          "name": "cuda",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "cpu",
+      "status": "ok",
+      "notes": "cpu and gpu: PyPI wheel in a uv venv (Python 3.12). gpu is the OpenCL learner (device_type='gpu', compiled into the Linux wheels since 4.0) with its defaults (single-precision histograms, gpu_use_dp=false; platform and device auto): the log says 'Using GPU Device: NVIDIA GeForce RTX 3060, Vendor: NVIDIA Corporation' (the machine also has the pocl CPU OpenCL ICD: on a machine where the default platform is pocl, gpu_platform_id would be needed) and the process appears in nvidia-smi. cuda is the CUDA learner (device_type='cuda'), not in the wheels: built from the PyPI sdist of the same release with USE_CUDA=ON against the machine's CUDA 13.2 (no source patches needed), CMAKE_CUDA_ARCHITECTURES=86 only, into envs/lightgbm-4.7.0-cuda, which `run` selects for config cuda. With USE_CUDA the build requires NCCL (multi-GPU, unused here): taken from the nvidia-nccl-cu13 2.32.7 pip wheel, linked as a shared library, put on LD_LIBRARY_PATH by `run`. CUDA use verified: ~88% GPU utilization in nvidia-smi during training. All configs: verbose=1 (info level), which prints one 'No further splits' line per tree to stdout. On a Blackwell card (RTX PRO 5000, RTX 5060 Ti): the cuda config is built by setup.sh for the detected architecture with the CUDA toolkit of the machine (13.4 there).",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro), cpu config: setup-mac.sh, PyPI macosx arm64 wheel in a uv venv (Python 3.12). The macOS wheel does not bundle OpenMP: it loads @rpath/libomp.dylib through a baked-in rpath /opt/homebrew/opt/libomp/lib, i.e. Homebrew's libomp 23.1.5, which is installed here (it will not load without it). Threads: num_threads=T; n=1e5, 100 trees: 4.5 s at 1 thread, 2.3 s at 6. Peak RSS (W=10): 117 MB at n=1e4, 452 MB at n=1e5: about 3.8 GB expected at n=1e6."
+      }
+    }
+  ]
+}

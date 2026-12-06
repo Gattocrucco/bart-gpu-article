@@ -1,0 +1,5 @@
+# generated datasets, driver logs, figures, and the per-release environments
+data/
+logs/
+plots/
+impls/*/envs/

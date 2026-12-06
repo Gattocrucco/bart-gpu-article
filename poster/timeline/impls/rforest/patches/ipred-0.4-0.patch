@@ -1,0 +1,22 @@
+ipred 0.4-0 (2002): a NAMESPACE file (required since R 3.0) exporting what
+the package defines and registering its S3 methods. Code untouched.
+diff -ruN a/ipred/NAMESPACE b/ipred/NAMESPACE
+--- a/ipred/NAMESPACE	1970-01-01 01:00:00
++++ b/ipred/NAMESPACE	2026-12-05 18:17:01
+@@ -0,0 +1,16 @@
++exportPattern("^[^\\.]")
++S3method(bagging, default)
++S3method(bagging, formula)
++S3method(predict, bagging)
++S3method(print, bagging)
++S3method(summary, bagging)
++S3method(print, summary.bagging)
++S3method(prune, bagging)
++S3method(inclass, default)
++S3method(inclass, formula)
++S3method(inclass, flist)
++S3method(predict, inclass)
++S3method(print, inclass)
++S3method(summary, inclass)
++S3method(print, summary.inclass)
++S3method(print, errorest)

@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# usage: run <impl> <version> <config> --data DIR --work W --threads T
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+impl=$1 version=$2 config=$3
+shift 3
+export TL_COMMON="${TL_COMMON:-$here/../../common}"
+export TL_ENV="$here/envs/$impl-$version"
+
+# the CUDA 13 libraries the box puts on LD_LIBRARY_PATH must not shadow the
+# ones a release brings (the pip wheels; the CUDA builds of old releases link
+# cudart statically)
+unset LD_LIBRARY_PATH
+
+driver=bench.py
+if [ "$version" = 0.1 ]; then
+    # a command-line program: the driver python only writes its input
+    driver=bench_cli.py
+fi
+case "$version" in
+# their python interfaces, from their source trees (setup-mac.sh)
+0.32 | 0.40 | 0.47 | 0.60) driver=bench_old.py ;;
+esac
+
+python="$TL_ENV/bin/python"
+# without the environment of that release, fail. TL_FALLBACK=1 instead runs
+# whatever python is on PATH, which times another release under the name of
+# this one: only to try the harness on a machine that has not been set up
+if [ ! -x "$python" ]; then
+    if [ "${TL_FALLBACK:-}" != 1 ]; then
+        echo "no environment of $impl $version, $python is missing: run setup.sh" >&2
+        exit 1
+    fi
+    python=python
+fi
+
+exec "$python" "$here/$driver" --impl "$impl" --version "$version" --config "$config" "$@"

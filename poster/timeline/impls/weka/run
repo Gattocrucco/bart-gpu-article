@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# usage: run <impl> <version> <config> --data DIR --work W --threads T
+# impl is weka (AdditiveRegression of REPTrees) or weka-bagging (Bagging of
+# REPTrees; of the trees of M5Prime in 3.2, which has no REPTree, config m5),
+# both in the environment envs/weka-<version> of setup-mac.sh: a
+# JDK and the weka.jar of the release. The driver BenchWeka.java is compiled
+# against that jar, into envs/weka-<version>/classes, whenever it is newer.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+impl=$1 version=$2 config=$3
+shift 3
+
+env="$here/envs/weka-$version"
+if [ ! -x "$env/bin/java" ] || [ ! -s "$env/weka.jar" ]; then
+    echo "no environment of weka $version, $env is missing: run setup-mac.sh" >&2
+    exit 1
+fi
+classes="$env/classes"
+if [ ! -s "$classes/BenchWeka.class" ] || [ "$here/BenchWeka.java" -nt "$classes/BenchWeka.class" ]; then
+    mkdir -p "$classes"
+    "$env/bin/javac" -nowarn -d "$classes" -cp "$env/weka.jar" "$here/BenchWeka.java" >&2
+fi
+
+threads=1
+args=("$@")
+for ((i = 0; i < ${#args[@]} - 1; i++)); do
+    if [ "${args[i]}" = --threads ]; then threads=${args[i + 1]}; fi
+done
+
+# Weka 3.7+ keeps its package manager's files in WEKA_HOME (default
+# ~/wekafiles): inside the environment instead
+export WEKA_HOME="$env/wekafiles"
+# the JVM heap, at most TL_WEKA_MEM_GB (default 10 of the 16 GB of the Mac;
+# fractions allowed), exiting when it runs out (Bagging's worker threads
+# would otherwise keep the JVM alive); the processor count, which sizes the
+# garbage collector's threads, is T
+heap_mb=$(awk -v gb="${TL_WEKA_MEM_GB:-10}" 'BEGIN { printf "%d", gb * 1024 }')
+exec "$env/bin/java" -Xmx"$heap_mb"m -XX:+ExitOnOutOfMemoryError -XX:ActiveProcessorCount="$threads" \
+    -Djava.awt.headless=true -Dtl.env="$env" -cp "$classes:$env/weka.jar" \
+    BenchWeka --impl "$impl" --version "$version" --config "$config" "$@"

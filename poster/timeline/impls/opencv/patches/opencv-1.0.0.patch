@@ -1,0 +1,38 @@
+OpenCV 1.0.0 (opencv-1.0.0.tar.gz), applied with patch -p1 in the top
+directory of the tarball. Build fix only: current clang rejects, as an error
+in C++, an ordered comparison of a pointer with zero, which the compilers of
+2006 accepted as a comparison with the null pointer. The replacements test the
+same thing (a pointer is <= 0 only when it is null, > 0 when it is not). The
+two functions of cxdrawing.cpp (cvPolyLine, cvFillPoly) are not used by ml.
+
+--- a/cxcore/src/cxdrawing.cpp
++++ b/cxcore/src/cxdrawing.cpp
+@@ -1973,7 +1973,7 @@
+     if( !pts )
+         CV_ERROR( CV_StsNullPtr, "" );
+
+-    if( npts <= 0 )
++    if( !npts )
+         CV_ERROR( CV_StsNullPtr, "" );
+
+     if( shift < 0 || XY_SHIFT < shift )
+@@ -2044,7 +2044,7 @@
+     if( !pts )
+         CV_ERROR( CV_StsNullPtr, "" );
+
+-    if( npts <= 0 )
++    if( !npts )
+         CV_ERROR( CV_StsNullPtr, "" );
+
+     if( shift < 0 || XY_SHIFT < shift )
+--- a/cxcore/src/cxpersistence.cpp
++++ b/cxcore/src/cxpersistence.cpp
+@@ -4675,7 +4675,7 @@
+     if( header_dt )
+         CV_CALL( header_size = icvCalcElemSize( header_dt, header_size ));
+
+-    if( vtx_dt > 0 )
++    if( vtx_dt != 0 )
+     {
+         CV_CALL( src_vtx_size = icvCalcElemSize( vtx_dt, 0 ));
+         CV_CALL( vtx_size = icvCalcElemSize( vtx_dt, vtx_size ));

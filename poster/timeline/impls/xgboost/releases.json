@@ -1,0 +1,388 @@
+{
+  "family": "xgboost",
+  "work_unit": "tree",
+  "work_min": 2,
+  "work_max": 400,
+  "releases": [
+    {
+      "impl": "xgboost",
+      "method": "boosting",
+      "version": "0.1",
+      "date": "2014-03-26",
+      "date_source": "GitHub tag v0.1 of dmlc/xgboost",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "exact",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "exact",
+      "status": "ok",
+      "notes": "Tag v0.1 (commit 2aa1031) built with its own Makefile and the system gcc 13, unpatched. A command-line program only, so it has its own driver bench_cli.py: it writes train and test sets in the program's binary buffer format (untimed), times the whole training subprocess (start-up, loading the buffer, building the sorted column copy, the rounds, saving the model: all but the rounds are fixed costs), then predicts with task=pred. The only tree algorithm is the exact greedy column-wise maker (bst:tree_maker=1, the default). No version string in the program: the version reported is read from envs/xgboost-0.1/VERSION, written by setup.sh with the tag and commit the binary was built from. 0.1 leaves gamma (min_split_loss) uninitialized: set explicitly to 0, the default of every later release. nthread and bst:nthread set to --threads; base_score stays at its default 0.5.",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh. Tag v0.1 (2aa1031) built with its Makefile but Apple clang 21: -msse2 dropped (x86 only; the code has no SSE intrinsics), otherwise -Wall -O3, OpenMP via -Xpreprocessor -fopenmp with conda-forge llvm-openmp 23.1.6 (LLVM libomp, not libgomp) from the env, which is a micromamba conda-forge env (Python 3.12, numpy) rather than a uv venv so that it carries libomp. Threads: nthread=T; n=1e5, 40 trees: 42 s at 1 thread, 9.3 s at 6. Peak RSS summed over driver and program (W=10): 74 MB at n=1e4, 347 MB at n=1e5: about 3 GB expected at n=1e6."
+      }
+    },
+    {
+      "impl": "xgboost",
+      "method": "boosting",
+      "version": "0.32",
+      "date": "2014-09-07",
+      "date_source": "GitHub tag v0.32 of dmlc/xgboost",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "exact",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "exact",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh 0.32. Tag v0.32 (852ce6b) from a full clone of dmlc/xgboost, the shared library of wrapper/xgboost.py (and the command-line program) built with its own Makefile and Apple clang 21: CFLAGS -Wall -O3 -Wno-unknown-pragmas -fPIC -pedantic, -msse2 dropped (x86 only; no SSE intrinsics in the code), OpenMP via -Xpreprocessor -fopenmp with conda-forge llvm-openmp 23.1.6 from the env, a micromamba conda-forge env with Python 3.9 (0.40 to 0.60 use collections.Mapping, removed in 3.10), numpy and scipy. No source patch. Driver bench_old.py (the python interface is left in the source tree and put on sys.path; `run` selects the driver): DMatrix from the float64 array with missing=NaN (the default of later releases; up to 0.47 the default is 0.0; the data have no NaN or zeros), labels set after, xgb.train with no evals: max_depth=6, eta=0.1, objective reg:linear, silent=1, nthread=T, seed=0, base_score at its default 0.5. exact: the default exact greedy column-wise tree maker (grow_colmaker,prune). 0.32 has no approximate tree maker. No usable version string (none): the version reported is the tag that setup-mac.sh writes to envs/xgboost-0.32/VERSION, after the driver checks that the package and its library were loaded from that env. Rough timings (rough.py, s per 200 trees): exact 17.0 at n=1e5, 225 at n=1e6. Peak RSS at n=1e6 about 3.3 GB."
+      }
+    },
+    {
+      "impl": "xgboost",
+      "method": "boosting",
+      "version": "0.40",
+      "date": "2015-05-12",
+      "date_source": "GitHub tag v0.40 of dmlc/xgboost",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "exact",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "approx",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "exact",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh 0.40. Tag v0.40 (cb4d7f8) from a full clone of dmlc/xgboost, the shared library of wrapper/xgboost.py (and the command-line program) built with its own Makefile and Apple clang 21: CFLAGS -Wall -O3 -Wno-unknown-pragmas -fPIC, -msse2 dropped (x86 only; no SSE intrinsics in the code), OpenMP via -Xpreprocessor -fopenmp with conda-forge llvm-openmp 23.1.6 from the env, a micromamba conda-forge env with Python 3.9 (0.40 to 0.60 use collections.Mapping, removed in 3.10), numpy and scipy. Build fix: -Wno-c++11-narrowing, because clang's default C++17 rejects the 32-bit magic numbers passed as int template arguments in page_dmatrix-inl.hpp (gcc's C++98 of the time wrapped them, as clang does with the flag). No source patch. Driver bench_old.py (the python interface is left in the source tree and put on sys.path; `run` selects the driver): DMatrix from the float64 array with missing=NaN (the default of later releases; up to 0.47 the default is 0.0; the data have no NaN or zeros), labels set after, xgb.train with no evals: max_depth=6, eta=0.1, objective reg:linear, silent=1, nthread=T, seed=0, base_score at its default 0.5. exact: the default exact greedy column-wise tree maker (grow_colmaker,prune). approx: the sketch-based approximate tree maker grow_histmaker,prune, set with updater=grow_histmaker,prune: 0.40 and 0.47 have no tree_method and pick that updater themselves only for row-split distributed training and external memory. Their python interface never starts rabit, the allreduce library of that updater, and it then segfaults in its first allreduce, so for approx the driver first calls rabit::engine::Init(0, NULL) through ctypes (exported by the library), as the command-line program does at start-up: without a tracker rabit runs as a single process. sketch_eps=2/256, so that the pruned sketch (sketch_ratio/sketch_eps entries, sketch_ratio at its default 2) gives 256 candidate splits per feature, the 256 bins of the benchmark (default sketch_eps 0.1, i.e. 20 candidates). No usable version string (none): the version reported is the tag that setup-mac.sh writes to envs/xgboost-0.40/VERSION, after the driver checks that the package and its library were loaded from that env. Rough timings (s per 200 trees): exact 18.9 at n=1e5, 248 at n=1e6; approx 27.2 and 481."
+      }
+    },
+    {
+      "impl": "xgboost",
+      "method": "boosting",
+      "version": "0.47",
+      "date": "2016-01-14",
+      "date_source": "GitHub tag 0.47 of dmlc/xgboost",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "exact",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "approx",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "exact",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh 0.47. Tag 0.47 (0dc68b1) from a full clone of dmlc/xgboost, the shared library of python-package/xgboost (wrapper/libxgboostwrapper.so, and the command-line program) built with its own Makefile and Apple clang 21: CFLAGS -Wall -O3 -Wno-unknown-pragmas -funroll-loops -fPIC, -msse2 dropped (x86 only; no SSE intrinsics in the code), OpenMP via -Xpreprocessor -fopenmp with conda-forge llvm-openmp 23.1.6 from the env, a micromamba conda-forge env with Python 3.9 (0.40 to 0.60 use collections.Mapping, removed in 3.10), numpy and scipy. Build fix: -Wno-c++11-narrowing, as for 0.40. No source patch. Driver bench_old.py (the python interface is left in the source tree and put on sys.path; `run` selects the driver): DMatrix from the float64 array with missing=NaN (the default of later releases; up to 0.47 the default is 0.0; the data have no NaN or zeros), labels set after, xgb.train with no evals: max_depth=6, eta=0.1, objective reg:linear, silent=1, nthread=T, seed=0, base_score at its default 0.5. exact: the default exact greedy column-wise tree maker (grow_colmaker,prune). approx: the sketch-based approximate tree maker grow_histmaker,prune, set with updater=grow_histmaker,prune and rabit started as for 0.40. sketch_eps=2/256, so that the pruned sketch (sketch_ratio/sketch_eps entries, sketch_ratio at its default 2) gives 256 candidate splits per feature, the 256 bins of the benchmark (default sketch_eps 0.1, i.e. 20 candidates). No usable version string (__version__ is '0.4'): the version reported is the tag that setup-mac.sh writes to envs/xgboost-0.47/VERSION, after the driver checks that the package and its library were loaded from that env, and that its __version__ is a prefix of the tag. Rough timings (s per 200 trees): exact 20.7 at n=1e5, 223 at n=1e6; approx 26.4 and 304."
+      }
+    },
+    {
+      "impl": "xgboost",
+      "method": "boosting",
+      "version": "0.60",
+      "date": "2016-07-29",
+      "date_source": "GitHub tag v0.60 of dmlc/xgboost",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "exact",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "approx",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "exact",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh 0.60. Tag v0.60 (4a8d63b) from a full clone of dmlc/xgboost, with its submodules dmlc-core (d8d4dcc) and rabit (2dd7476) at the commits the tag records, lib/libxgboost.so (and the command-line program) built with its own Makefile and Apple clang 21: CFLAGS -std=c++0x -Wall -O3 -Wno-unknown-pragmas -funroll-loops -fPIC plus absolute -I of include, dmlc-core/include and rabit/include, given on the make command line, so that they also reach the submodules' Makefiles (which otherwise add -fopenmp, rejected by Apple clang), -msse2 dropped (x86 only; no SSE intrinsics in the code), OpenMP via -Xpreprocessor -fopenmp with conda-forge llvm-openmp 23.1.6 from the env, a micromamba conda-forge env with Python 3.9 (0.40 to 0.60 use collections.Mapping, removed in 3.10), numpy and scipy. No source patch. Driver bench_old.py (the python interface is left in the source tree and put on sys.path; `run` selects the driver): DMatrix from the float64 array with missing=NaN (the default of later releases; up to 0.47 the default is 0.0; the data have no NaN or zeros), labels set after, xgb.train with no evals: max_depth=6, eta=0.1, objective reg:linear, silent=1, nthread=T, seed=0, base_score at its default 0.5. exact: the default exact greedy column-wise tree maker (grow_colmaker,prune), tree_method=exact; the default auto is the same below 2^22 rows. approx: the sketch-based approximate tree maker grow_histmaker,prune, tree_method=approx: it also cuts the column blocks to 32768 rows, and the updater switches to grow_histmaker only when there is more than one block, so below 32769 rows (e.g. the 1e4 dataset) approx is exact. sketch_eps=2/256, so that the pruned sketch (sketch_ratio/sketch_eps entries, sketch_ratio at its default 2) gives 256 candidate splits per feature, the 256 bins of the benchmark (default sketch_eps 0.03, i.e. 66 candidates). No usable version string (__version__ is '0.6'): the version reported is the tag that setup-mac.sh writes to envs/xgboost-0.60/VERSION, after the driver checks that the package and its library were loaded from that env, and that its __version__ is a prefix of the tag. Rough timings (s per 200 trees): exact 17.3 at n=1e5, 219 at n=1e6; approx 19.6 and 178."
+      }
+    },
+    {
+      "impl": "xgboost",
+      "method": "boosting",
+      "version": "0.7",
+      "date": "2017-12-31",
+      "date_source": "GitHub tag v0.7 of dmlc/xgboost",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "exact",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu_hist",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "exact",
+      "status": "ok",
+      "notes": "Not a wheel on PyPI (only the 0.7.post3/post4 sdists): tag v0.7 with its submodules, built with CMake and USE_CUDA=ON using a toolchain of the time, conda-forge gcc 7.3 and the CUDA 9.2 compiler (packages of NVIDIA's Ubuntu 16.04 repository, unpacked under envs/, not installed; cudart linked statically). CUDA 9.2 rather than a 2017 9.0/9.1 because it is the first CUDA that accepts gcc 7, the oldest gcc on conda-forge. No source patch; one build-flag change: the stock flags embed only SASS for sm_35..sm_70, which the RTX 3060 (sm_86) cannot run, so GPU_COMPUTE_VER is emptied and PTX for compute_61 added, which the driver JIT-compiles (about 45 s on the first run, then cached in ~/.nv/ComputeCache; a fixed cost anyway). compute_61, not compute_70, because the kernels use the pre-Volta warp vote __ballot, which nvcc says needs a pre-Volta virtual architecture to work on sm_70 and later. gpu_hist verified on the GPU: a process appears in nvidia-smi during the run, and with the GPU hidden it aborts ('no CUDA-capable device') instead of falling back. Python 3.6, numpy 1.13 from conda-forge. Squared error is objective reg:linear (renamed reg:squarederror in 0.90); silent=1 instead of verbosity. The default tree_method 'auto' is exact below 2^22 rows. On a Blackwell card (RTX PRO 5000, RTX 5060 Ti): runs as built, GPU code compiled on the fly once."
+    },
+    {
+      "impl": "xgboost",
+      "method": "boosting",
+      "version": "0.80",
+      "date": "2018-08-14",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "exact",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu_hist",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "exact",
+      "status": "ok",
+      "notes": "PyPI wheel (manylinux1, built with CUDA 8.0, cudart static, embeds PTX for compute_35 to compute_61) in a conda-forge Python 3.7 environment with numpy 1.15 (the wheels target python <= 3.7). gpu_hist runs on the RTX 3060 through the driver's JIT compilation of the compute_61 PTX: about 200 MiB of GPU memory and 70% utilization in nvidia-smi during a run at n = 1e5; with the GPU hidden it aborts ('no CUDA-capable device') instead of falling back. Squared error is objective reg:linear (renamed reg:squarederror in 0.90); silent=1 instead of verbosity. The default tree_method 'auto' is exact below 2^22 rows. On a Blackwell card (RTX PRO 5000, RTX 5060 Ti): runs, GPU code compiled on the fly once."
+    },
+    {
+      "impl": "xgboost",
+      "method": "boosting",
+      "version": "0.90",
+      "date": "2019-05-20",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "gpu_hist",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "exact",
+      "status": "failed",
+      "notes": "PyPI wheel (manylinux1, CUDA build with gpu_hist) in a conda-forge Python 3.7 env with numpy 1.16 and scipy 1.2, as for 0.80. objective reg:squarederror (the new name of reg:linear in this release), verbosity=0. The default tree_method 'auto' is exact below 2^22 rows. FAILS on a Blackwell card (RTX 5060 Ti): after the driver compiles its PTX (32 s), gpu_hist aborts at the first tree with 'an illegal memory access was encountered' (src/tree/updater_gpu_hist.cu:866) even at n = 1e4, alone on the GPU; the same as 1.0.0. Not pursued: on that card the xgboost releases after 2018 cannot move the frontier."
+    },
+    {
+      "impl": "xgboost",
+      "method": "boosting",
+      "version": "1.0.0",
+      "date": "2020-02-20",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "gpu_hist",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "exact",
+      "status": "failed",
+      "notes": "PyPI wheel (manylinux1, CUDA 10.0 build: SASS for sm_35 to sm_75 and PTX for compute_75) in a uv Python 3.8 venv, dependencies as of 2020-02-21 (numpy 1.18.1). FAILS on a Blackwell card (RTX 5060 Ti): gpu_hist dies at the first tree with 'an illegal memory access was encountered' (src/tree/updater_gpu_hist.cu:631, in EvaluateSplits) even at n = 1e4 and alone on the GPU. Not pursued: on that card the xgboost releases after 2019 cannot move the frontier."
+    },
+    {
+      "impl": "xgboost",
+      "method": "boosting",
+      "version": "1.2.0",
+      "date": "2020-08-23",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "gpu_hist",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "exact",
+      "status": "ok",
+      "notes": "PyPI wheel (CUDA linked in) in a uv Python 3.8 venv, dependencies as of 2020-08-24 (numpy 1.19.1). objective reg:squarederror, verbosity=0, tree_method=gpu_hist (aborts without a GPU). The default tree_method 'auto' is exact below 2^22 rows (approx above). On a Blackwell card (RTX 5060 Ti): runs; its GPU code (PTX) is compiled on the fly once (67 s with eager module loading, done by setup.sh). Unlike 0.90 and 1.0.0, no illegal memory access."
+    },
+    {
+      "impl": "xgboost",
+      "method": "boosting",
+      "version": "1.4.0",
+      "date": "2021-04-12",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "gpu_hist",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "exact",
+      "status": "ok",
+      "notes": "PyPI wheel (CUDA linked in) in a uv Python 3.9 venv, dependencies as of 2021-04-13 (numpy 1.20.2). objective reg:squarederror, verbosity=0, tree_method=gpu_hist (aborts without a GPU). The default tree_method 'auto' is exact below 2^22 rows (approx above). On a Blackwell card (RTX 5060 Ti): runs; its GPU code (PTX) is compiled on the fly once (44 s, done by setup.sh)."
+    },
+    {
+      "impl": "xgboost",
+      "method": "boosting",
+      "version": "1.6.0",
+      "date": "2022-04-16",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "gpu_hist",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "exact",
+      "status": "ok",
+      "notes": "PyPI wheel (CUDA linked in) in a uv Python 3.10 venv, dependencies as of 2022-04-17 (numpy 1.22.3). objective reg:squarederror, verbosity=0, tree_method=gpu_hist (aborts without a GPU). The default tree_method 'auto' is exact below 2^22 rows (approx above). On a Blackwell card (RTX 5060 Ti): runs; its GPU code (PTX for sm_80) is compiled on the fly once (127 s, done by setup.sh)."
+    },
+    {
+      "impl": "xgboost",
+      "method": "boosting",
+      "version": "1.7.0",
+      "date": "2022-10-31",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "gpu_hist",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "exact",
+      "status": "ok",
+      "notes": "PyPI wheel 1.7.0.post0 (2022-11-03: release 1.7.0 itself has no Linux x86_64 wheel; the rebuild has the same code and reports 1.7.0) in a uv Python 3.10 venv, dependencies as of 2022-11-04 (numpy 1.23.4). objective reg:squarederror, verbosity=0, tree_method=gpu_hist (aborts without a GPU). The default tree_method 'auto' is exact below 2^22 rows (approx above). On a Blackwell card (RTX 5060 Ti): runs; its GPU code (PTX) is compiled on the fly once (194 s with eager module loading, done by setup.sh)."
+    },
+    {
+      "impl": "xgboost",
+      "method": "boosting",
+      "version": "2.0.0",
+      "date": "2023-09-12",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "gpu_hist",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "ok",
+      "notes": "PyPI wheel (CUDA linked in) in a uv Python 3.11 venv, dependencies as of 2023-09-13 (numpy 1.25.2). gpu_hist is tree_method=hist with device=cuda; the driver checks that the trained booster's config says cuda (these releases fall back to the CPU with a warning). hist is the default since 2.0. On a Blackwell card (RTX 5060 Ti): runs; its GPU code (PTX for sm_90) is compiled on the fly once: 254 s with eager module loading, done by setup.sh."
+    },
+    {
+      "impl": "xgboost",
+      "method": "boosting",
+      "version": "2.1.0",
+      "date": "2024-06-20",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "gpu_hist",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "ok",
+      "notes": "PyPI wheel (CUDA linked in; pulls nvidia-nccl-cu12) in a uv Python 3.12 venv, dependencies as of 2024-06-21 (numpy 2.0.0). gpu_hist is tree_method=hist with device=cuda; the driver checks that the trained booster's config says cuda (these releases fall back to the CPU with a warning). hist is the default since 2.0. On a Blackwell card (RTX 5060 Ti): runs; its GPU code (PTX) is compiled on the fly once (120 s, done by setup.sh)."
+    },
+    {
+      "impl": "xgboost",
+      "method": "boosting",
+      "version": "3.0.0",
+      "date": "2025-03-15",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "gpu_hist",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "ok",
+      "notes": "PyPI wheel (CUDA linked in; pulls nvidia-nccl-cu12) in a uv Python 3.12 venv, dependencies as of 2025-03-16 (numpy 2.2.4). gpu_hist is tree_method=hist with device=cuda; the driver checks that the trained booster's config says cuda (these releases fall back to the CPU with a warning). hist is the default since 2.0. On a Blackwell card (RTX 5060 Ti): runs, no compilation on the fly needed (warm-up run 1.3 s)."
+    },
+    {
+      "impl": "xgboost",
+      "method": "boosting",
+      "version": "3.2.0",
+      "date": "2026-02-10",
+      "date_source": "PyPI upload",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "gpu_hist",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "ok",
+      "notes": "PyPI wheel (CUDA linked in; pulls nvidia-nccl-cu12) in a uv Python 3.12 venv, dependencies as of 2026-02-11 (numpy 2.4.2). gpu_hist is tree_method=hist with device=cuda; the driver checks that the trained booster's config says cuda (these releases fall back to the CPU with a warning). hist is the default since 2.0. On a Blackwell card (RTX 5060 Ti): runs, no compilation on the fly needed (warm-up run 0.7 s)."
+    },
+    {
+      "impl": "xgboost",
+      "method": "boosting",
+      "version": "3.4.1",
+      "date": "2026-08-15",
+      "date_source": "PyPI upload",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "exact",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "hist",
+          "device": "cpu",
+          "parallel": true
+        },
+        {
+          "name": "gpu_hist",
+          "device": "gpu"
+        }
+      ],
+      "default_config": "hist",
+      "status": "ok",
+      "notes": "PyPI wheel (CUDA 13 build, pulls nvidia-nccl-cu13) in a uv Python 3.12 venv, dependencies resolved as of 2026-08-16. gpu_hist is tree_method=hist with device=cuda. Without a usable GPU this release warns and trains on the CPU, so the driver checks that the trained booster's config says device cuda (it does; a process with about 200 MiB of GPU memory shows in nvidia-smi at n = 1e5). hist has been the default since 2.0.",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro), cpu configs (hist tested; exact also passes the smoke test): setup-mac.sh, PyPI macosx arm64 wheel in a uv venv (Python 3.12), --exclude-newer 2026-08-16 as on Linux. The wheel does not bundle OpenMP: it loads Homebrew's libomp 23.1.5 through a baked-in rpath /opt/homebrew/opt/libomp/lib (it will not load without it). Threads: nthread=T; hist, n=1e5, 40 trees: 3.0 s at 1 thread, 1.05 s at 6. Peak RSS (hist, W=10): 134 MB at n=1e4, 335 MB at n=1e5: about 2.4 GB expected at n=1e6."
+      }
+    }
+  ]
+}

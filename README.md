@@ -126,4 +126,7 @@ If there is a problem, [open a new issue on github](https://github.com/Gattocruc
 
 ## License
 
-The code in this repository is released under the MIT license. This license does not apply to `article/` which is licensed according to its arxiv copy, and conference article templates that have their own licenses.
+The code in this repository is released under the MIT license. Other material:
+- `article/`: under the same license as the arxiv copy (CC-BY 4.0) except for the NeurIPS style file and embedded pdf fonts
+- `poster/poster/`: [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0), except for code (MIT) and embedded fonts
+- `poster/timeline/impls/`: all vendored third-party material excluded

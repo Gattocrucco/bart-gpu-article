@@ -1,0 +1,163 @@
+{
+  "family": "weka",
+  "work_unit": "tree",
+  "work_min": 2,
+  "work_max": 400,
+  "releases": [
+    {
+      "impl": "weka",
+      "method": "boosting",
+      "version": "3.3.5",
+      "date": "2003-01-19",
+      "date_source": "SourceForge file listing (weka-3-3/3.3.5/weka-3-3-5.jar)",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "reptree",
+          "device": "cpu",
+          "parallel": false
+        }
+      ],
+      "default_config": "reptree",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh 3.3.5. weka.jar from the release file weka-3-3-5.jar of SourceForge's weka project (weka-3-3/3.3.5/, MD5 9d5552d1e58c321e3c2c49b4988dc0f9 as listed by SourceForge), unmodified. JDK: conda-forge openjdk 8.0.514 (Zulu 8.98, native arm64), in a micromamba env, the same for every Weka release (the oldest JDK native to this platform; enough for 3.8.7, which needs Java 8; in a one-off run on the system's JDK 25, weka 3.3.5 was no faster at n=1e5: 6.5 s per tree against 5.0). Driver BenchWeka.java, compiled by `run` against the release's jar (the API changed: weka.core.Instance became an interface in 3.7): it reads the raw float64 files into Weka Instances (100 numeric attributes and a numeric class), fit_s is the construction of the training Instances plus buildClassifier, the test RMSE comes from classifyInstance. java -Xmx10g (TL_WEKA_MEM_GB) -XX:ActiveProcessorCount=T, WEKA_HOME inside the env (3.7+ keeps its package manager's files there, default ~/wekafiles). Options: weka.classifiers.meta.AdditiveRegression -S 0.1 -M W -B \"weka.classifiers.trees.REPTree -P -D 6\" (-B the base classifier, -M the maximum number of models, REPTree -D the maximum depth: levels of splits, so at most 64 leaves). The first release whose REPTree grows regression trees (revision 1.8, source in the jar's weka-src.jar; the commits 'Limited depth trees in REPTree' and 'Can now build regression trees' of August 2002): 3.3.4's REPTree (revision 1.3) throws 'nominal class, please' on a numeric class and has no depth limit (source in the weka-src.jar of weka-3-3-4.jar, MD5 42454d2b81941aa82da15d4d13346a73), and the jar of 3.2 (2001-03-14, MD5 492f1035c4a5164649c42ea9ecd60c2c as listed by SourceForge) has no REPTree at all. REPTree: -P turns its reduced-error pruning off, which would hold out one of -N 3 folds of the data to prune on (against the settings); with -P all the data grow the tree. Every other REPTree option at the release's default: minimum total weight of a leaf 2 (-M), minimum variance of a node to split it 0.001 of the root's (-V), seed 1 (-S) of the shuffle REPTree does even without pruning. REPTree sorts every attribute once per tree, then partitions the sorted indices down the tree and evaluates every cut point between distinct values (exact greedy splits, no histograms, so there is no bin count to set); each tree also copies the training Instances, and AdditiveRegression copies them again to replace the class by the residuals. Weka's boosting has no thread setting: single-threaded, T only sizes the JVM's garbage collector. The driver checks the number of trees built (private fields of AdditiveRegression) and the depth of the first tree (6, from its text form). AdditiveRegression starts from a ZeroR model (the mean), which it shrinks like the trees, and stops early only if a tree lowers the training sum of squared residuals by less than 1e-6 (Utils.SMALL; never here: W trees built, checked). This release also always drops the last tree it built: the model keeps W - 1 trees of the W it builds (the work counted is the W built). Version: the jar has no version string (no weka.core.Version, nothing in the manifest), so the driver looks the SHA-1 of the loaded weka.jar up in its table of the jars extracted from the release files (whose MD5 setup-mac.sh checks against SourceForge's), after checking that it was loaded from the release's env. Rough timings (s per 200 trees, from two work amounts, on a machine shared with other jobs): 48.8 at n=1e4 (the harness, W 16 and 114), 997 at n=1e5 (W 3 and 8). The time per tree grows faster than n (0.25 s at n=1e4, 5 to 6 s at 1e5) as the Instances (about 0.86 KB per row, read in the order of the sorted indices) stop fitting in the caches; expect over a minute per tree at 1e6. Memory: peak RSS 1.8 to 2.1 GB at n=1e5 with -Xmx10g, which the JVM fills lazily; from runs with W=2 under smaller -Xmx, the heap it needs there is between 0.6 GB (out of memory) and 0.8 GB (runs). The live data grow with n (the training Instances, copied twice per tree, and REPTree's sorted indices and weights, 12 bytes per row and attribute; the trees are small), so about 6 to 8 GB of heap at n=1e6: the default -Xmx10g should do, with RSS up to about 10.5 GB."
+      }
+    },
+    {
+      "impl": "weka",
+      "method": "boosting",
+      "version": "3.4",
+      "date": "2003-11-12",
+      "date_source": "SourceForge file listing (weka-3-4/3.4/weka-3-4.jar)",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "reptree",
+          "device": "cpu",
+          "parallel": false
+        }
+      ],
+      "default_config": "reptree",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh 3.4. weka.jar from the release file weka-3-4.jar of SourceForge's weka project (weka-3-4/3.4/, MD5 3c1c214644fe429c99d9320499cee045 as listed by SourceForge), unmodified. JDK: conda-forge openjdk 8.0.514 (Zulu 8.98, native arm64), in a micromamba env, the same for every Weka release (the oldest JDK native to this platform; enough for 3.8.7, which needs Java 8; in a one-off run on the system's JDK 25, weka 3.3.5 was no faster at n=1e5: 6.5 s per tree against 5.0). Driver BenchWeka.java, compiled by `run` against the release's jar (the API changed: weka.core.Instance became an interface in 3.7): it reads the raw float64 files into Weka Instances (100 numeric attributes and a numeric class), fit_s is the construction of the training Instances plus buildClassifier, the test RMSE comes from classifyInstance. java -Xmx10g (TL_WEKA_MEM_GB) -XX:ActiveProcessorCount=T, WEKA_HOME inside the env (3.7+ keeps its package manager's files there, default ~/wekafiles). Options: weka.classifiers.meta.AdditiveRegression -S 0.1 -M W -W \"weka.classifiers.trees.REPTree -P -D 6\" (AdditiveRegression revision 1.12: -W the base classifier, -M the maximum number of models; REPTree revision 1.14: -D the maximum depth). REPTree: -P turns its reduced-error pruning off, which would hold out one of -N 3 folds of the data to prune on (against the settings); with -P all the data grow the tree. Every other REPTree option at the release's default: minimum total weight of a leaf 2 (-M), minimum variance of a node to split it 0.001 of the root's (-V), seed 1 (-S) of the shuffle REPTree does even without pruning. REPTree sorts every attribute once per tree, then partitions the sorted indices down the tree and evaluates every cut point between distinct values (exact greedy splits, no histograms, so there is no bin count to set); each tree also copies the training Instances, and AdditiveRegression copies them again to replace the class by the residuals. Weka's boosting has no thread setting: single-threaded, T only sizes the JVM's garbage collector. The driver checks the number of trees built (private fields of AdditiveRegression) and the depth of the first tree (6, from its text form). AdditiveRegression starts from a ZeroR model (the mean), which it shrinks like the trees, and stops early only if a tree lowers the training sum of squared residuals by less than 1e-6 (Utils.SMALL; never here: W trees built, checked). Unlike 3.3.5, the model keeps all W trees. Version: the jar has no version string (no weka.core.Version, nothing in the manifest), so the driver looks the SHA-1 of the loaded weka.jar up in its table of the jars extracted from the release files (whose MD5 setup-mac.sh checks against SourceForge's), after checking that it was loaded from the release's env. Rough timings (s per 200 trees, from two work amounts, on a machine shared with other jobs): 48.7 at n=1e4 (the harness, W 16 and 112), 1216 at n=1e5 (W 3 and 8). The time per tree grows faster than n (0.25 s at n=1e4, 5 to 6 s at 1e5) as the Instances (about 0.86 KB per row, read in the order of the sorted indices) stop fitting in the caches; expect over a minute per tree at 1e6. Memory: peak RSS 1.8 to 2.1 GB at n=1e5 with -Xmx10g, which the JVM fills lazily; from runs with W=2 under smaller -Xmx, the heap it needs there is at most 0.8 GB (runs). The live data grow with n (the training Instances, copied twice per tree, and REPTree's sorted indices and weights, 12 bytes per row and attribute; the trees are small), so about 6 to 8 GB of heap at n=1e6: the default -Xmx10g should do, with RSS up to about 10.5 GB."
+      }
+    },
+    {
+      "impl": "weka",
+      "method": "boosting",
+      "version": "3.6.0",
+      "date": "2008-12-18",
+      "date_source": "SourceForge file listing (weka-3-6/3.6.0/weka-3-6-0.zip)",
+      "stage": 2,
+      "configs": [
+        {
+          "name": "reptree",
+          "device": "cpu",
+          "parallel": false
+        }
+      ],
+      "default_config": "reptree",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh 3.6.0. weka.jar from the release file weka-3-6-0.zip of SourceForge's weka project (weka-3-6/3.6.0/, MD5 a782afc9b2a84ed34db4e631545955f5 as listed by SourceForge), unmodified. JDK: conda-forge openjdk 8.0.514 (Zulu 8.98, native arm64), in a micromamba env, the same for every Weka release (the oldest JDK native to this platform; enough for 3.8.7, which needs Java 8; in a one-off run on the system's JDK 25, weka 3.3.5 was no faster at n=1e5: 6.5 s per tree against 5.0). Driver BenchWeka.java, compiled by `run` against the release's jar (the API changed: weka.core.Instance became an interface in 3.7): it reads the raw float64 files into Weka Instances (100 numeric attributes and a numeric class), fit_s is the construction of the training Instances plus buildClassifier, the test RMSE comes from classifyInstance. java -Xmx10g (TL_WEKA_MEM_GB) -XX:ActiveProcessorCount=T, WEKA_HOME inside the env (3.7+ keeps its package manager's files there, default ~/wekafiles). Options: weka.classifiers.meta.AdditiveRegression -S 0.1 -I W -W weka.classifiers.trees.REPTree -- -P -L 6 (-I the number of iterations, REPTree -L the maximum depth). REPTree: -P turns its reduced-error pruning off, which would hold out one of -N 3 folds of the data to prune on (against the settings); with -P all the data grow the tree. Every other REPTree option at the release's default: minimum total weight of a leaf 2 (-M), minimum variance of a node to split it 0.001 of the root's (-V), seed 1 (-S) of the shuffle REPTree does even without pruning. REPTree sorts every attribute once per tree, then partitions the sorted indices down the tree and evaluates every cut point between distinct values (exact greedy splits, no histograms, so there is no bin count to set); each tree also copies the training Instances, and AdditiveRegression copies them again to replace the class by the residuals. Weka's boosting has no thread setting: single-threaded, T only sizes the JVM's garbage collector. The driver checks the number of trees built (private fields of AdditiveRegression) and the depth of the first tree (6, from its text form). AdditiveRegression (an IteratedSingleClassifierEnhancer since 2004) starts from a ZeroR model (the mean, no longer shrunk) and stops early only if a tree lowers the training sum of squared residuals by less than 1e-6 (Utils.SMALL; never here: W trees built, checked). Both classifiers test the capabilities of the data at each buildClassifier (default; an O(n p) scan per tree). Version: weka.core.Version.VERSION of the loaded jar (from weka/core/version.txt), after checking that it was loaded from the release's env. Rough timings (s per 200 trees, from two work amounts, on a machine shared with other jobs): 49.9 at n=1e4 (the harness, W 16 and 111), 1155 at n=1e5 (W 3 and 8). The time per tree grows faster than n (0.25 s at n=1e4, 5 to 6 s at 1e5) as the Instances (about 0.86 KB per row, read in the order of the sorted indices) stop fitting in the caches; expect over a minute per tree at 1e6. Memory: peak RSS 1.9 GB at n=1e5 with -Xmx10g, which the JVM fills lazily; from runs with W=2 under smaller -Xmx, the heap it needs there is at most 0.8 GB (runs). The live data grow with n (the training Instances, copied twice per tree, and REPTree's sorted indices and weights, 12 bytes per row and attribute; the trees are small), so about 6 to 8 GB of heap at n=1e6: the default -Xmx10g should do, with RSS up to about 10.5 GB."
+      }
+    },
+    {
+      "impl": "weka",
+      "method": "boosting",
+      "version": "3.8.7",
+      "date": "2026-03-27",
+      "date_source": "SourceForge file listing (weka-3-8/3.8.7/weka-3-8-7.zip)",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "reptree",
+          "device": "cpu",
+          "parallel": false
+        }
+      ],
+      "default_config": "reptree",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh 3.8.7. The latest stable release, as a bound on the releases between 3.6.0 and it. weka.jar from the release file weka-3-8-7.zip of SourceForge's weka project (weka-3-8/3.8.7/, MD5 f418392bd81511bd01d6e9143721314b as listed by SourceForge), unmodified (Maven Central's weka-stable 3.8.7, of 2026-07-16, was not used: its version.txt says 3-8-8-snapshot). JDK: conda-forge openjdk 8.0.514 (Zulu 8.98, native arm64), in a micromamba env, the same for every Weka release (the oldest JDK native to this platform; enough for 3.8.7, which needs Java 8; in a one-off run on the system's JDK 25, weka 3.3.5 was no faster at n=1e5: 6.5 s per tree against 5.0). Driver BenchWeka.java, compiled by `run` against the release's jar (the API changed: weka.core.Instance became an interface in 3.7): it reads the raw float64 files into Weka Instances (100 numeric attributes and a numeric class), fit_s is the construction of the training Instances plus buildClassifier, the test RMSE comes from classifyInstance. java -Xmx10g (TL_WEKA_MEM_GB) -XX:ActiveProcessorCount=T, WEKA_HOME inside the env (3.7+ keeps its package manager's files there, default ~/wekafiles). Options: weka.classifiers.meta.AdditiveRegression -S 0.1 -I W -W weka.classifiers.trees.REPTree -- -P -L 6; the rest at the defaults (REPTree -I 0 and no -R, AdditiveRegression without -A and -resume). REPTree: -P turns its reduced-error pruning off, which would hold out one of -N 3 folds of the data to prune on (against the settings); with -P all the data grow the tree. Every other REPTree option at the release's default: minimum total weight of a leaf 2 (-M), minimum variance of a node to split it 0.001 of the root's (-V), seed 1 (-S) of the shuffle REPTree does even without pruning. REPTree sorts every attribute once per tree, then partitions the sorted indices down the tree and evaluates every cut point between distinct values (exact greedy splits, no histograms, so there is no bin count to set); each tree also copies the training Instances, and AdditiveRegression copies them again to replace the class by the residuals. Weka's boosting has no thread setting: single-threaded, T only sizes the JVM's garbage collector. The driver checks the number of trees built (private fields of AdditiveRegression) and the depth of the first tree (6, from its text form). AdditiveRegression (an IteratedSingleClassifierEnhancer since 2004) starts from a ZeroR model (the mean, no longer shrunk) and stops early only if a tree lowers the training sum of squared residuals by less than 1e-6 (Utils.SMALL; never here: W trees built, checked). Both classifiers test the capabilities of the data at each buildClassifier (default; an O(n p) scan per tree). Version: weka.core.Version.VERSION of the loaded jar (from weka/core/version.txt), after checking that it was loaded from the release's env. Rough timings (s per 200 trees, from two work amounts, on a machine shared with other jobs): 50.8 at n=1e4 (the harness, W 16 and 109), 1202 at n=1e5 (W 3 and 8). The time per tree grows faster than n (0.25 s at n=1e4, 5 to 6 s at 1e5) as the Instances (about 0.86 KB per row, read in the order of the sorted indices) stop fitting in the caches; expect over a minute per tree at 1e6. Memory: peak RSS 1.6 to 2.5 GB at n=1e5 with -Xmx10g, which the JVM fills lazily; from runs with W=2 under smaller -Xmx, the heap it needs there is between 0.4 GB (out of memory) and 0.6 GB (runs). The live data grow with n (the training Instances, copied twice per tree, and REPTree's sorted indices and weights, 12 bytes per row and attribute; the trees are small), so about 4 to 6 GB of heap at n=1e6: the default -Xmx10g should do, with RSS up to about 10.5 GB."
+      }
+    },
+    {
+      "impl": "weka-bagging",
+      "method": "forest",
+      "version": "3.2",
+      "date": "2001-03-14",
+      "date_source": "SourceForge file listing (weka-3-2/3.2/weka-3-2.jar)",
+      "stage": 2,
+      "work_min": 1,
+      "configs": [
+        {
+          "name": "m5",
+          "device": "cpu",
+          "parallel": false
+        }
+      ],
+      "default_config": "m5",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh 3.2. weka.jar from the release file weka-3-2.jar of SourceForge's weka project (weka-3-2/3.2/, MD5 492f1035c4a5164649c42ea9ecd60c2c as listed by SourceForge), unmodified. JDK, driver and JVM options as for weka 3.3.5 (see there). WHY THIS RELEASE: the first whose Bagging takes a numeric class (revision 1.14 averages the predictions of the trees; the Bagging of 3.1.9, revision 1.10, source in its weka-src.jar, only counts votes). WHICH TREES: 3.2 has no REPTree (it comes in 3.3.1, for regression in 3.3.5); its learners of trees for a numeric class are weka.classifiers.m5.M5Prime and DecisionStump. Config m5: weka.classifiers.Bagging -P 100 -I W -W weka.classifiers.m5.M5Prime -- -O r: bags of n rows drawn with replacement (the bootstrap), and M5' as a regression tree (-O r: a constant at each leaf, not the linear model of a model tree; it also turns M5's smoothing off). Everything else at the defaults: pruning factor 2 (-F), seed 1. DEPARTURES from the settings, none of which has an option: (1) bagging, not a random forest: every split looks at all 100 features, about 3 times the split search of mtry = 33, as in the later weka-bagging. (2) The split is M5's: it maximizes the reduction of the fifth root of the variance of y (Impurity of order 5), not of the variance, and only over the cut points that leave a fifth of the rows of the node or more on each side (SplitInfo.attrSplit), so the trees are balanced. (3) A node is split while it has 4 rows or more (SPLIT_NUM = 3.5) and its sd of y is at least 5% of the root's: fully grown, with leaves of 1 to 3 rows where the settings say 5. (4) The grown tree is then pruned, by M5's comparison of the error of a subtree with that of a leaf, which cannot be turned off, and it prunes a lot on these data: the first tree keeps 105 leaves at n=1e4 and 1875 at n=1e5. The time is still that of growing the full tree, which comes first. HOW IT GROWS: at every node M5Prime sorts the rows of the node by each feature in turn (Instances.sort, a quicksort of the Instance objects) and scans them, with two calls of Math.pow per cut point; then it copies the rows into the two children. Single-threaded. The driver counts the trees (the m_Classifiers of Bagging) and reads the leaves of the first one from M5Prime.measureNumLeaves. Version: the jar has no version string, so the driver looks the SHA-1 of the loaded weka.jar up in its table, as for 3.3.5. NOT IN THE CATALOG, the boosting of 3.2 (AdditiveRegression, there from 3.1.9 of 2000-10-17, with a number of iterations from 3.2): its trees cannot be given a depth of 6. Over DecisionStump, a tree of 2 leaves, it takes 26 s per 200 at n=1e4 (the driver's weka 3.2 stump; W 10 and 50: fit_s 1.48 and 6.62), where the trees of depth 6 of weka 3.3.5 take 50; over M5Prime -O r, trees of any depth, 1850 s (weka 3.2 m5; W 2 and 6: 11.9 and 48.9). ROUGH TIMINGS (2026-12-06, outside the harness, on a machine busy with other jobs), s per 200 trees: 1071 at n=1e4 (W 2 and 6: fit_s 11.0 and 32.4), 19,800 at n=1e5 (W 1 and 2: fit_s 76.3 and 175.2; the first tree alone would give 15,000). Test RMSE 0.977 with 6 trees at n=1e4 and 0.974 with 2 at n=1e5, where the sd of y is 1.01: the pruned trees learn slowly. MEMORY: peak RSS 0.31 GB at n=1e4 (6 trees), 1.07 GB at n=1e5 with 2 trees and 0.67 with 1: every tree keeps the rows of all its nodes, about 0.4 GB a tree at n=1e5. So at n=1e6 only 1 and 2 trees are expected to fit under -Xmx10g: work_min 1. FINAL TIMINGS (2026-12-06, harness, idle machine, in results/m1pro.jsonl), s per 200 trees: 14,980 at n = 1e5 (W 1 and 2: fit_s 75.79 and 150.69) and 217,300 at 1e6 (W 1 and 2: 1039 and 2125, under -Xmx10g, with --timeout 7200; the first tree has 20,763 leaves), so 25.9 d at 1e7 on the straight line through the two. Breiman's Fortran of 2002 takes 4787 at 1e5, 3.1 times less, but 430,400 at 1e6, 2 times more, and 54.2 d at 1e7: at 1e6 and 1e7 this release starts the frontier and the forests of 2002 are off it; at 1e5 they are on it."
+      }
+    },
+    {
+      "impl": "weka-bagging",
+      "method": "forest",
+      "version": "3.3.5",
+      "date": "2003-01-19",
+      "date_source": "SourceForge file listing (weka-3-3/3.3.5/weka-3-3-5.jar)",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "forest",
+          "device": "cpu",
+          "parallel": false
+        }
+      ],
+      "default_config": "forest",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): the environment of weka 3.3.5 (setup-mac.sh 3.3.5), the same jar, JDK and driver. JDK: conda-forge openjdk 8.0.514 (Zulu 8.98, native arm64), in a micromamba env, the same for every Weka release (the oldest JDK native to this platform; enough for 3.8.7, which needs Java 8; in a one-off run on the system's JDK 25, weka 3.3.5 was no faster at n=1e5: 6.5 s per tree against 5.0). Driver BenchWeka.java, compiled by `run` against the release's jar (the API changed: weka.core.Instance became an interface in 3.7): it reads the raw float64 files into Weka Instances (100 numeric attributes and a numeric class), fit_s is the construction of the training Instances plus buildClassifier, the test RMSE comes from classifyInstance. java -Xmx10g (TL_WEKA_MEM_GB) -XX:ActiveProcessorCount=T, WEKA_HOME inside the env (3.7+ keeps its package manager's files there, default ~/wekafiles). Config forest: weka.classifiers.meta.Bagging of W REPTrees, -P 100 (bags of n rows drawn with replacement: the bootstrap) -I W -W weka.classifiers.trees.REPTree -- -P -M 5: unpruned (-P; pruning would hold out a third of each bag), no depth limit (the default), minimum total weight of a leaf 5 (-M; default 2), for the minimum node size of the settings; minimum variance to split 0.001 of the root's (-V, default; nodes this pure are rare here), seed 1. Departure from the settings: bagging, not a random forest, so every split looks at all 100 features (mtry = p, where the benchmark's forests use 33), about 3 times the split search. (Weka's RandomForest/RandomTree handle regression only from 3.7.11, 2014.) REPTree as for the boosting: one sort of every attribute per tree, exact splits. This release's Bagging (revision 1.21) builds the trees one after the other: single-threaded. The first release whose REPTree does regression (see weka 3.3.5). Version: the jar has no version string (no weka.core.Version, nothing in the manifest), so the driver looks the SHA-1 of the loaded weka.jar up in its table of the jars extracted from the release files (whose MD5 setup-mac.sh checks against SourceForge's), after checking that it was loaded from the release's env. Rough timings (s per 200 trees, from two work amounts, on a machine shared with other jobs): 89.3 at n=1e4 (the harness, W 16 and 74), 1642 at n=1e5 (W 2 and 6). The trees are 23 to 27 levels deep. Memory: peak RSS 2.1 to 2.4 GB at n=1e5 with -Xmx10g; the heap needed there is between 0.6 GB (out of memory) and 0.9 GB (runs), so about 6 to 9 GB at n=1e6, plus the stored trees (fully grown: their size grows with n), so only a few trees per run fit under the default -Xmx10g."
+      }
+    },
+    {
+      "impl": "weka-bagging",
+      "method": "forest",
+      "version": "3.8.7",
+      "date": "2026-03-27",
+      "date_source": "SourceForge file listing (weka-3-8/3.8.7/weka-3-8-7.zip)",
+      "stage": 1,
+      "configs": [
+        {
+          "name": "forest",
+          "device": "cpu",
+          "parallel": true
+        }
+      ],
+      "default_config": "forest",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): the environment of weka 3.8.7 (setup-mac.sh 3.8.7), the same jar, JDK and driver; the latest stable release, as a bound on those since 3.3.5. JDK: conda-forge openjdk 8.0.514 (Zulu 8.98, native arm64), in a micromamba env, the same for every Weka release (the oldest JDK native to this platform; enough for 3.8.7, which needs Java 8; in a one-off run on the system's JDK 25, weka 3.3.5 was no faster at n=1e5: 6.5 s per tree against 5.0). Driver BenchWeka.java, compiled by `run` against the release's jar (the API changed: weka.core.Instance became an interface in 3.7): it reads the raw float64 files into Weka Instances (100 numeric attributes and a numeric class), fit_s is the construction of the training Instances plus buildClassifier, the test RMSE comes from classifyInstance. java -Xmx10g (TL_WEKA_MEM_GB) -XX:ActiveProcessorCount=T, WEKA_HOME inside the env (3.7+ keeps its package manager's files there, default ~/wekafiles). Config forest: weka.classifiers.meta.Bagging of W REPTrees, -P 100 (bags of n rows drawn with replacement: the bootstrap) -I W -W weka.classifiers.trees.REPTree -- -P -M 5: unpruned (-P; pruning would hold out a third of each bag), no depth limit (the default), minimum total weight of a leaf 5 (-M; default 2), for the minimum node size of the settings; minimum variance to split 0.001 of the root's (-V, default; nodes this pure are rare here), seed 1. Departure from the settings: bagging, not a random forest, so every split looks at all 100 features (mtry = p, where the benchmark's forests use 33), about 3 times the split search. (Weka's RandomForest/RandomTree handle regression only from 3.7.11, 2014.) REPTree as for the boosting: one sort of every attribute per tree, exact splits. Bagging builds its trees in parallel since 3.7.1 (2010; not in the stable 3.6 line): -num-slots T, each slot drawing its own bag. The rest at the defaults (no out-of-bag error, -represent-copies-using-weights off). Version: weka.core.Version.VERSION of the loaded jar (from weka/core/version.txt), after checking that it was loaded from the release's env. Rough timings (s per 200 trees, from two work amounts, on a machine shared with other jobs): 23.4 at n=1e4 (the harness, W 128 and 326), 615 at n=1e5 (W 6 and 18). About 3.5 of the 6 slots busy on average at n=1e5. Memory: each slot holds its own bag and REPTree's copies of it: peak RSS 3.2 to 4.2 GB at n=1e5 with -Xmx10g, and the heap needed there with 6 slots is between 1.5 GB (out of memory) and 2.5 GB (runs), so 15 to 25 GB at n=1e6: it does not fit in the 16 GB of the Mac with T=6. Time it at n=1e5 only (or at 1e6 with fewer threads, under another name)."
+      }
+    }
+  ]
+}

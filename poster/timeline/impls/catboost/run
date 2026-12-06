@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# usage: run <impl> <version> <config> --data DIR --work W --threads T
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+impl=$1 version=$2 config=$3
+shift 3
+export TL_COMMON="${TL_COMMON:-$here/../../common}"
+
+env="$here/envs/$impl-$version"
+python="$env/bin/python"
+# without the environment of that release, fail. TL_FALLBACK=1 instead runs
+# whatever python is on PATH, which times another release under the name of
+# this one: only to try the harness on a machine that has not been set up
+if [ ! -x "$python" ]; then
+    if [ "${TL_FALLBACK:-}" != 1 ]; then
+        echo "no environment of $impl $version, $python is missing: run setup.sh" >&2
+        exit 1
+    fi
+    python=python
+fi
+
+# the wheels link CUDA statically from 0.10 on; the GPU modules of the older
+# ones need the CUDA 8.0 (up to 0.8.1) or 9.1 (0.9.x) libraries installed in
+# their environment: never let the CUDA of the machine shadow them
+if compgen -G "$env/lib/libcudart.so.[89].*" > /dev/null; then
+    export LD_LIBRARY_PATH="$env/lib"
+else
+    unset LD_LIBRARY_PATH
+fi
+
+exec "$python" "$here/bench.py" --impl "$impl" --version "$version" --config "$config" "$@"

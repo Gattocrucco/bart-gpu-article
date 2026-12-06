@@ -180,6 +180,9 @@ HANDTUNED_XVALS_SCALED = {
 
 GRID_NAMES = ("top left", "top right", "bottom left", "bottom right")
 
+# The color of the grid with --poster, the one of poster/timeline/plot.py.
+POSTER_GRID = "#e7e7e7"
+
 
 def grid_position(keys: tuple) -> int:
     """Index of the panel holding a group in the 2x2 layout, in reading order.
@@ -222,8 +225,13 @@ def subplot_name(keys: tuple) -> str:
     return GRID_NAMES[grid_position(keys)]
 
 
-def plot(df: pl.DataFrame, single_figure: bool, factor: int):
-    """Generate speed benchmark plots."""
+def plot(df: pl.DataFrame, single_figure: bool, factor: int, poster: bool = False):
+    """Generate speed benchmark plots.
+
+    With `poster`, make the variant for the poster instead of the figures of
+    the article, which must stay as they are: the grid is lighter and there is
+    no background around the axes.
+    """
     # reset matplotlib
     plt.close("all")
     plt.rcdefaults()
@@ -231,8 +239,10 @@ def plot(df: pl.DataFrame, single_figure: bool, factor: int):
     keynames = ["n/ntree", "ntree", "n/p", "p"]
     groups = list(df.group_by(keynames, maintain_order=True))
 
-    # mark the scaling in the file name to let the variants coexist
+    # mark the scaling and the variant in the file name to let them coexist
     figsuffix = "" if factor == 1 else f"-{factor}"
+    if poster:
+        figsuffix += "-poster"
 
     def make_figure(position: int) -> Axes:
         if single_figure:
@@ -257,6 +267,12 @@ def plot(df: pl.DataFrame, single_figure: bool, factor: int):
 
     axs = grid_axes([keys for keys, _ in groups], single_figure, make_figure)
     figs = list({id(ax.get_figure()): ax.get_figure() for ax in axs}.values())
+    if poster:
+        # the axes stay white: the ticks and the labels of the axes are on
+        # whatever is under the figure on the poster
+        for fig in figs:
+            fig.set_facecolor("none")
+    grid_style = {"color": POSTER_GRID} if poster else {}
 
     cycler = get_cycler()
 
@@ -303,8 +319,8 @@ def plot(df: pl.DataFrame, single_figure: bool, factor: int):
 
         labelLines(lines, xvals=xvals, outline_width=3)
 
-        ax.grid(linestyle="--")
-        ax.grid(which="minor", linestyle=":")
+        ax.grid(linestyle="--", **grid_style)
+        ax.grid(which="minor", linestyle=":", **grid_style)
 
         textbox(
             ax,
@@ -362,6 +378,12 @@ def parse_args(argv: Sequence[str]) -> Namespace:
         default=1,
         help="multiply the times of the bart methods by this factor",
     )
+    parser.add_argument(
+        "--poster",
+        action="store_true",
+        help="make the variant for the poster, in files with suffix -poster:"
+        " lighter grid, no background around the axes",
+    )
     return parser.parse_args(argv)
 
 
@@ -369,7 +391,7 @@ def main(argv: Sequence[str] = sys.argv[1:]):
     args = parse_args(argv)
     results = load_results()
     df = results_to_df(results, args.filter, args.factor)
-    plot(df, args.single_figure, args.factor)
+    plot(df, args.single_figure, args.factor, args.poster)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,44 @@
+OpenCV 2.3.1 (OpenCV-2.3.1a.tar.bz2), applied with patch -p1 in the top
+directory of the tarball. The same build fixes as for 2.2.0, no change to
+what the code does:
+- operations.hpp: the atomic add of the reference counters is
+  __sync_fetch_and_add on x86 and PowerPC, and on any other target
+  __gnu_cxx::__exchange_and_add from libstdc++'s <ext/atomicity.h>, which
+  libc++ does not have. arm64 now takes the __sync_fetch_and_add branch too.
+- persistence.cpp: current clang rejects, as an error in C++, an ordered
+  comparison of a pointer with zero, which gcc then accepted as a comparison
+  with the null pointer: `vtx_dt > 0` becomes `vtx_dt != 0`, the same test,
+  and `dt < 0`, always false for a pointer, is dropped.
+
+--- a/modules/core/include/opencv2/core/operations.hpp
++++ b/modules/core/include/opencv2/core/operations.hpp
+@@ -56,7 +56,8 @@
+   #if __GNUC__*10 + __GNUC_MINOR__ >= 42
+
+     #if !defined WIN32 && (defined __i486__ || defined __i586__ || \
+-        defined __i686__ || defined __MMX__ || defined __SSE__  || defined __ppc__)
++        defined __i686__ || defined __MMX__ || defined __SSE__  || defined __ppc__ || \
++        defined __aarch64__)
+       #define CV_XADD __sync_fetch_and_add
+     #else
+       #include <ext/atomicity.h>
+--- a/modules/core/src/persistence.cpp
++++ b/modules/core/src/persistence.cpp
+@@ -3434,7 +3434,7 @@
+     cols = cvReadIntByName( fs, node, "cols", -1 );
+     dt = cvReadStringByName( fs, node, "dt", 0 );
+
+-    if( rows < 0 || cols < 0 || dt < 0 )
++    if( rows < 0 || cols < 0 )
+         CV_Error( CV_StsError, "Some of essential matrix attributes are absent" );
+
+     elem_type = icvDecodeSimpleFormat( dt );
+@@ -4500,7 +4500,7 @@
+     if( header_dt )
+         header_size = icvCalcElemSize( header_dt, header_size );
+
+-    if( vtx_dt > 0 )
++    if( vtx_dt != 0 )
+     {
+         src_vtx_size = icvCalcElemSize( vtx_dt, 0 );
+         vtx_size = icvCalcElemSize( vtx_dt, vtx_size );

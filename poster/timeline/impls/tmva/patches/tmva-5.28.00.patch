@@ -1,0 +1,27 @@
+Compile fixes only, for current clang and libc++ (C++11 and later): make_pair
+with explicit template arguments takes rvalue references, which an lvalue
+does not bind to. DataSet::InitSampling and the automatic pruning of
+ExpectedErrorPruneTool, neither of which the BDT uses here (no pruning).
+
+--- a/tmva/src/DataSet.cxx
++++ b/tmva/src/DataSet.cxx
+@@ -438,7 +438,7 @@
+    fSamplingEventList.at( treeIdx ).reserve( nEvts );
+    fSamplingSelected.at( treeIdx ).reserve( fSamplingNEvents.at(treeIdx) );
+    for (Long64_t ievt=0; ievt<nEvts; ievt++) {
+-      std::pair<Float_t,Long64_t> *p = new std::pair<Float_t,Long64_t>(std::make_pair<Float_t,Long64_t>(1.0,ievt));
++      std::pair<Float_t,Long64_t> *p = new std::pair<Float_t,Long64_t>(std::make_pair(Float_t(1.0),ievt));
+       fSamplingEventList.at( treeIdx ).push_back( p );
+    }
+
+--- a/tmva/src/ExpectedErrorPruneTool.cxx
++++ b/tmva/src/ExpectedErrorPruneTool.cxx
+@@ -87,7 +87,7 @@
+             fPruneSequence[i]->SetTerminal(); // prune all the nodes from the sequence
+          // test the quality of the pruned tree
+          Double_t quality = 1.0 - dt->TestPrunedTreeQuality()/weights;
+-         fQualityMap.insert(std::make_pair<const Double_t,Double_t>(quality,fPruneStrength));
++         fQualityMap.insert(std::make_pair(quality,fPruneStrength));
+
+          nnodes = CountNodes((DecisionTreeNode*)dt->GetRoot()); // count the number of nodes in the pruned tree
+

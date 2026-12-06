@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# usage: run <impl> <version> <config> --data DIR --work W --threads T
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+impl=$1 version=$2 config=$3
+shift 3
+export TL_COMMON="${TL_COMMON:-$here/../../common}"
+env="$here/envs/$impl-$version"
+common=(--impl "$impl" --version "$version" --config "$config")
+
+case $impl in
+    mpibart)
+        # no version string in the code: the build records the sha256 of the
+        # archive it was built from, check it against the one in setup.sh
+        want=$(sed -n 's/^MPIBART_SHA256=//p' "$here/setup.sh")
+        [ "$(cat "$env/archive.sha256")" = "$want" ] || { echo "mpibart: archive mismatch" >&2; exit 1; }
+        export TL_MPIBART_BIN="$env/src" TL_MPIBART_VERSION="$version"
+        exec "$env/py/bin/python" "$here/bench_mpibart.py" "${common[@]}" "$@"
+        ;;
+    OpenBT)
+        # the command-line programs have no version option: check the tag of
+        # the source checkout they were built from
+        tag=$(git -C "$env/src/OpenBT" describe --tags --exact-match)
+        export TL_OPENBT_BIN="$env/bin" TL_OPENBT_VERSION="${tag#v}"
+        exec "$env/tools/bin/python" "$here/bench_openbt.py" "${common[@]}" "$@"
+        ;;
+    flexBART)
+        export TL_RLIB="$env"
+        rscript=/usr/bin/Rscript
+        if [ "$(uname)" = Darwin ]; then
+            # Homebrew's R (setup-mac.sh); R_LIBS_SITE hides the user's site
+            # library, which holds other versions of the dependencies
+            export R_LIBS_SITE="$env"
+            rscript=${TL_RSCRIPT:-/opt/homebrew/bin/Rscript}
+        fi
+        exec "$rscript" --vanilla "$here/bench_flexbart.R" "${common[@]}" "$@"
+        ;;
+    pymc-bart)
+        exec "$env/bin/python" "$here/bench_pymcbart.py" "${common[@]}" "$@"
+        ;;
+    *)
+        echo "unknown impl $impl" >&2
+        exit 2
+        ;;
+esac

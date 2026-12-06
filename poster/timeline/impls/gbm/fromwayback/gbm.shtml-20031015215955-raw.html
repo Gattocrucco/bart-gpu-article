@@ -1,0 +1,132 @@
+<HTML>
+<HEAD>
+<TITLE>Greg Ridgeway's Homepage</TITLE>
+<STYLE type="text/css">
+  BODY { background: url("images/blue.jpg") ; color: white}
+  A:link { color: yellow }
+  A:visited { color: lime }
+  A:active { color: fuchsia }
+ </STYLE>
+</HEAD>
+
+<BODY>
+<table>
+<tr>
+<td align=left valign=top width=250>
+<p align="center"><b>Contents</b><br>
+<a href="index.shtml">Main page</a></p>
+
+
+<p><font size="3"><b>Research Information</b></font><br>
+
+<img src="images/greenbal.gif" width="14" height="14"> 
+<a href="cv.shtml">
+<font size="3">My resume</font></a><br>
+
+<img src="images/greenbal.gif" width="14" height="14"> 
+<a href="statement.shtml">Research interests</a><br>
+
+<img src="images/greenbal.gif" width="14" height="14"> 
+<a href="papers.shtml">
+<font size="3">Papers</font></a><br><br
+
+
+<font size="3"><b>Personal Information</b></font><br>
+
+<img src="images/greenbal.gif" width="14" height="14">
+<a href="../autoclimbography/index.html">
+<font size="3">My autoclimbography</font></a><br>
+
+<img src="images/greenbal.gif" width="14" height="14">
+<a href="music.shtml">
+<font size="3">Music and recordings</font></a><br><br>
+
+<font size="3"> <b>Points of Interest</b></font><br>
+
+<img src="images/greenbal.gif" width="14" height="14"> 
+<a href="gbm.shtml">
+<font size="3">GBM</font></a><br>
+
+<img src="images/greenbal.gif" width="14" height="14"> 
+<font size="3">RGS courses</font><br>
+<ul>
+<li><a href="ModernPrediction/index.html">Modern prediction</a>
+<li><a href="RGSMath/index.html">Math for policy</a>
+</ul>
+
+<img src="images/greenbal.gif" width="14" height="14"> 
+<a href="bayesdm.shtml">
+<font size="3">Bayesian data mining</font></a><br><br>
+
+Slides from some talks are<br>&nbsp;&nbsp;&nbsp; available from my <a href="cv.html">CV</a>.<br>
+
+</p>
+
+
+</td>
+<td>
+<font size=4 color=yellow>Generalized boosted modeling (GBM)</font><br><br>
+
+I have implemented GBM in an R package. R is a free, full-featured statistical 
+computing package available for all major platforms at 
+<A HREF=http://www.r-project.org>http://www.r-project.org</A>. To get started
+using GBM 
+<ul>
+<li>Install R by selecting the version for your operating system
+<A HREF=http://cran.r-project.org>http://cran.r-project.org</A>.</li>
+<li>Run R. At the R command prompt type<br>
+<tt>
+    > install.packages("gbm")<br>
+</tt>
+This will download, install, and configure the gbm package for you.
+</li>
+<li>Load the library as you would for any R library by typing<br>
+<tt>
+    > library(gbm)<br>
+</tt>
+</li>
+<li>Help is available by typing<br>
+<tt>
+    > ?gbm<br>
+</tt>
+and a demo is available by typing<br>
+<tt>
+    > demo(bernoulli)<br>
+</tt>
+(type <tt>demo()</tt> for other available demos).
+</li>
+</ul> 
+
+The source code is on <a href="http://cran.r-project.org">CRAN</a> but you may
+find the absolute latest version here.<br><br> 
+<ul>
+<li>Source code: <a href="software/gbm_1.1.tar.gz">gbm_1.1.tar.gz</a>.</li>
+</ul> 
+Latest build of gbm for R is 
+
+ 7:31 PM, Aug 22, 2003 .
+<br><br> 
+
+For references see the Jerry Friedman's excellent 
+<A HREF=http://www-stat.stanford.edu/~jhf>articles</A> on the topic:<br><br>
+
+J. Friedman (2001). &ldquo;Greedy Function Approximation: A Gradient Boosting 
+Machine,&rdquo; <i>Annals of Statistics</i> 29(5):1189-1232.<br><br>
+
+J. Friedman (2002). &ldquo;Stochastic Gradient Boosting,&rdquo; <i>Computational 
+Statistics and Data Analysis</i> 38(4):367-378.<br><br>
+
+I discuss boosting for Poisson regression and survival models in <br><br>
+G. Ridgeway (1999). &ldquo;The state of boosting,&rdquo; <i>Computing Science and 
+Statistics</i> 31:172-181.<a href="papers/interface99.pdf">Download pdf</a><br><br>
+
+and a variant of boosting for density estimation (not yet implemented in gbm) in<br><br>
+G. Ridgeway (2002). &ldquo;Looking for Lumps: Boosting and bagging for 
+density estimation.&rdquo; <i>Computational Statistics and Data Analysis</i> 
+38(4):379-392. <a href="papers/density.pdf">Download pdf</a><br><br>
+
+</td>
+</tr>
+</table>
+</BODY>
+</HTML>
