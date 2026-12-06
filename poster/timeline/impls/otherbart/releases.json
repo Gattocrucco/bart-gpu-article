@@ -10,6 +10,7 @@
       "version": "2013",
       "date": "2013-09-07",
       "date_source": "arXiv 1309.1906, the paper announcing the code. The surviving archive is later: Makefile 2014-03-09, README 2014-09-15, sources re-saved 2019-12-11 with 'Copyright 2012-2016'",
+      "label": "mpibart",
       "stage": 1,
       "configs": [
         {

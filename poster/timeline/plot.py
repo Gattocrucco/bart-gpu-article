@@ -109,10 +109,6 @@ LABEL_SPACE = 3
 # how many orders of the labels to try, and the cost of what must not happen
 TRIALS = 40
 BIG = 1e6
-# code that has no version of its own: the one in the catalog is the year of its
-# paper, which the label leaves out, since it would pass for the date of the
-# code that was timed
-UNVERSIONED = {"mpibart"}
 # ticks at durations people read, rather than at powers of ten of a second
 TIME_TICKS = [1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1, 10, 60, 600, 3600, 36000, 86400]
 TIME_TICKS += [10 * 86400, 100 * 86400]
@@ -139,6 +135,8 @@ class Point(NamedTuple):
     extrapolated: bool
     # whether it ran on several threads or processes; on a gpu, true
     parallel: bool = True
+    # its name in the figure, where the catalog gives one
+    label: str | None = None
 
     @property
     def marker(self) -> str:
@@ -172,20 +170,36 @@ def format_seconds(seconds: float, _pos=None) -> str:
     return f"{seconds:.1g} s"
 
 
-def load_parallel() -> dict[tuple[str, str, str], bool]:
-    """Read from the catalogs which cpu configs run on more than one thread.
+class Release(NamedTuple):
+    """What the figure takes from the catalog about a release."""
 
-    The keys are (impl, version, config). The results do not say it: the
-    harness offers the same threads to every driver, and whether a release
-    uses them is a fact about the release, written in its catalog.
+    date: str
+    # its name in the figure, if not its package and version
+    label: str | None
+    # which cpu configs run on more than one thread, by name
+    parallel: dict[str, bool]
+
+
+def load_catalog() -> dict[tuple[str, str], Release]:
+    """Read from the catalogs the facts about the releases, by (impl, version).
+
+    The results do not say which configs are parallel: the harness offers the
+    same threads to every driver, and whether a release uses them is a fact
+    about the release. They do say the date, but as the catalog had it when
+    the release was timed, and a date may be corrected afterwards.
     """
     out = {}
     for path in sorted((ROOT / "impls").glob("*/releases.json")):
         for release in json.loads(path.read_text())["releases"]:
-            for config in release["configs"]:
-                if "parallel" in config:
-                    key = (release["impl"], release["version"], config["name"])
-                    out[key] = config["parallel"]
+            out[release["impl"], release["version"]] = Release(
+                date=release["date"],
+                label=release.get("label"),
+                parallel={
+                    config["name"]: config["parallel"]
+                    for config in release["configs"]
+                    if "parallel" in config
+                },
+            )
     return out
 
 
@@ -202,7 +216,8 @@ def load_points(
 
     Raises `ValueError` if a timing is not of the release it is filed under,
     i.e., its driver reported another version, and `KeyError` if the catalog
-    does not say whether a cpu config is parallel.
+    does not say whether a cpu config is parallel. The date of a release is
+    the one in the catalog, if it is still there.
     """
     # the last record of each (unit, dataset) wins, so that reruns replace the
     # earlier timings. Several files are the parts of one benchmark timed on
@@ -264,10 +279,11 @@ def load_points(
         slot = (record["impl"], record["version"], record["device"])
         slots[slot][record["config"]] = (sweep_s, extrapolated, record)
 
-    catalog = load_parallel()
+    catalog = load_catalog()
     points = []
     for (impl, version, device), configs in slots.items():
         record = next(iter(configs.values()))[2]
+        release = catalog.get((impl, version))
         group = "bart" if record["method"] == "bart" else "other"
         if impl in RECIPES:
             # a fit is a fixed mix of sweeps of the configs
@@ -293,11 +309,12 @@ def load_points(
                 version=version,
                 device=device,
                 config=config,
-                year=decimal_year(record["date"]),
+                year=decimal_year(release.date if release else record["date"]),
                 time_s=time_s,
                 extrapolated=extrapolated,
                 parallel=device == "gpu"
-                or any(catalog[impl, version, name] for name in used),
+                or any(catalog[impl, version].parallel[name] for name in used),
+                label=release.label if release else None,
             )
         )
     return sorted(points, key=lambda point: point.year), n
@@ -362,8 +379,13 @@ def marker_size(point: Point, emphasized: bool) -> tuple[float, float]:
 
 
 def label_text(point: Point) -> str:
-    """The name of a release in the figure: its package and version."""
-    return point.impl if point.impl in UNVERSIONED else f"{point.impl} {point.version}"
+    """The name of a release in the figure: its package and version.
+
+    The catalog gives another one where the version would mislead: for code
+    that has none, and for code dated by its paper where what survives, and
+    was timed, is a later release.
+    """
+    return point.label or f"{point.impl} {point.version}"
 
 
 def cuts(starts: np.ndarray, stops: np.ndarray, boxes: np.ndarray) -> np.ndarray:

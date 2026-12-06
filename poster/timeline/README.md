@@ -138,7 +138,7 @@ between, and where its use of threads changed:
 | `opencv-rf` | 1.0.0 (October 2006), 2.0.0, 2.2.0, 2.4.13.7, 5.1.0 | the random forest of OpenCV's `ml` module: C++, exact splits on features sorted once per tree, the split search in threads from 2.0 to 2.4 |
 | `opencv-gbt` | 2.2.0 (December 2010), 2.3.1, 2.4.13.7 | the gradient boosted trees of the same module, on the same tree code |
 | `jforests` | 0.0.1 (September 2011), 0.3, 0.5 | boosting on histograms, Java, the split search in threads |
-| `randomjungle` | 1.2.362 (2011), 2.1.0 | Random Jungle, the predecessor of ranger: C++, a sort at every node, the trees in OpenMP threads |
+| `randomjungle` | 1.2.362 (2011, dated by its paper: May 2010), 2.1.0 | Random Jungle, the predecessor of ranger: C++, a sort at every node, the trees in OpenMP threads |
 | `bst` | 0.2 (March 2011), 0.3-24 | R: boosting as a loop over `rpart` |
 | `ipred` | 0.4-0 (March 2002), 0.9-16 | R: bagging of `rpart` trees |
 
@@ -156,16 +156,18 @@ What they change, at n = 10^7:
   are 2.7 to 6 times slower: 2.0 reworked the tree code to use less memory,
   at twice the time per thread, and its threads, which share out the features
   at each node, do not make up for it (see the notes in the catalog).
-- **2010**: the boosted trees of OpenCV 2.2 take the same 3.8 hours.
+- **2010**: Random Jungle takes 2.5 hours on 6 threads, 1.5 times less than
+  OpenCV. It is in the figure at the date of its paper, May 2010, although
+  what was timed is a release of 2011: see below. The boosted trees of OpenCV
+  2.2 (December 2010) take the same 3.8 hours as its forest of 2006, so they
+  are off the frontier.
 - **2011**: jforests 0.0.1, a month after pgbrt, takes 19 minutes where pgbrt
   takes 1.35 hours. H2O gets below that only with 3.8.2.1 (April 2016), so the
   staircase of H2O and xgboost releases that the third stage found from 2014
   on is off the frontier until then. The later releases of jforests are on
   it, 4% and 9% below the first: the same time, within the error.
-- Random Jungle takes 2.5 hours, less than OpenCV, but the source that
-  survives is of September 2011, after pgbrt and jforests: off the frontier,
-  with the caveat below. bst (17 hours, in 2011) and the bagging of Weka (4
-  days, in 2003) are off it too.
+- bst (17 hours, in 2011) and the bagging of Weka (4 days, in 2003) are off
+  the frontier.
 
 What to keep in mind about them:
 
@@ -197,13 +199,17 @@ What to keep in mind about them:
   3.3.5 drops the last tree it builds. Bagging, in Weka and in ipred, is not a
   random forest: every split looks at all 100 features, 3 times the split
   search of `mtry = 33`.
-- **Random Jungle** before 1.2.362 is lost, and it may hide a step. The
-  program dates from 2008 and its paper from May 2010, with release 1.0.352,
-  but the earliest source that survives is a fork of 1.2.362, dated here from
-  the test outputs it ships (September 2011). Its `NEWS` lists only fixes and
-  new options between the two, none about how trees are grown. If 1.0.352 was
-  as fast, the frontier went from the 3.8 hours of OpenCV to 2.5 hours in May
-  2010, a year before pgbrt; the figure does not show that.
+- **Random Jungle is dated by its paper, and timed in a later release.** The
+  paper came out on 26 May 2010, with release 1.0.352, which is lost: the
+  earliest source that survives is a fork of 1.2.362, with test outputs of
+  September 2011. The figure takes the time of 1.2.362 for the one of 1.0.352,
+  and names the point "randomjungle", without a version, as it does for
+  mpibart. The `NEWS` file of the program supports this: between the two
+  releases it lists only fixes and new options, none about how trees are
+  grown, and its last entry about the speed of regression trees is of a
+  release long before the paper. If the assumption is wrong, the point belongs
+  in September 2011, after pgbrt and jforests and above them: the frontier
+  would then stay at the 3.8 hours of OpenCV until pgbrt.
 - **ipred** is in a results file of its own, `m1pro-ipred.jsonl`, which the
   figure does not read. Its time per tree grows like n^2: 133 times from 10^4
   to 10^5 with the rpart of 2002, 42 times with the current one. So it cannot
@@ -423,6 +429,11 @@ Anything else may go to stdout before the last line, or to stderr.
   benchmark does not use (chains, cross-validation) is not parallel here. The
   figure draws the two kinds with different markers.
 - `date`: release date, `YYYY-MM-DD`, with `date_source` saying where it is from.
+  The harness copies it into each result, but `plot.py` takes it from here, so
+  that a date can be corrected after the timing.
+- `label`, optional: the name of the release in the figure, where the package
+  and the version would mislead (mpibart, Random Jungle 1.2.362: see the end
+  of *Running*).
 - `stage`: 1 for the scouting releases, 2 for the others (see *Which releases*).
 - `status`: `"todo"`, `"ok"` (builds, runs, and passes the sanity check on the
   small dataset) or `"failed"` (with the reason in `notes`). The harness only
@@ -593,9 +604,11 @@ must be the nearest, every other frontier marker at least 1.5 times as far
 plus 2 points (a marker level with the name, or straight above or below it,
 counting as nearer), with no line or marker in between. A name that must be
 placed and has no clean place next to its marker stands farther off, tied to
-it by a thin line. mpibart goes by its name alone: its code has no version,
-and the "2013" of the catalog is the year of its paper, while the only archive
-of the code that survives is later (see its notes).
+it by a thin line. Two releases go by the name of their package alone
+(`label` in the catalog), since both are dated by their paper and timed in a
+later copy of the code, the earliest that survives. mpibart has no version:
+the "2013" of the catalog is the year of the paper. Random Jungle has one,
+1.2.362, but it is not the release of the paper (see their notes).
 
 The figures go to `poster/timeline/plots/`, which is not in git. `plot.py`
 stops with an error if a timing has `version_ok` false, i.e., its driver
