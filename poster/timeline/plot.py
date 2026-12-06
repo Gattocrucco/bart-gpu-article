@@ -3,7 +3,7 @@
 Reads the records written by `harness.py` and draws, for BART and for the
 non-Bayesian tree ensembles separately, every timed release and the frontier
 (the best time available at each date). The time is the one to build 200 trees
-for boosting and random forests, and to run 1000 MCMC iterations of a 200-tree
+for boosting and bagging, and to run 1000 MCMC iterations of a 200-tree
 ensemble for BART: the same arbitrary factor 1000 as in the article.
 
 With `--forecast`, both frontiers are also extrapolated with the model of
@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parent
 mpl.use("agg")
 
 COLORS = {"bart": "#ff0000", "other": "#000000"}
-GROUP_NAMES = {"bart": "BART", "other": "boosting and random forests"}
+GROUP_NAMES = {"bart": "BART", "other": "tree boosting and bagging"}
 # What makes one fit for the BART samplers that are not plain MCMC from an
 # empty ensemble: sweeps of each config, from the package's own defaults.
 # XBART grows the trees from the root at each sweep and needs few of them
