@@ -178,6 +178,9 @@ class Release(NamedTuple):
     label: str | None
     # which cpu configs run on more than one thread, by name
     parallel: dict[str, bool]
+    # whether its time at a size it was not timed at can be had from the
+    # smaller ones: not if it is known to grow faster than n
+    extrapolate: bool = True
 
 
 def load_catalog() -> dict[tuple[str, str], Release]:
@@ -199,6 +202,7 @@ def load_catalog() -> dict[tuple[str, str], Release]:
                     for config in release["configs"]
                     if "parallel" in config
                 },
+                extrapolate=release.get("extrapolate", True),
             )
     return out
 
@@ -212,7 +216,8 @@ def load_points(
     for BART, or the mix of sweeps in `RECIPES` for the samplers listed there.
 
     A release that was not timed at the requested `n` (it hit the timeout at a
-    smaller one) is extrapolated linearly in `n` from the sizes it has.
+    smaller one) is extrapolated linearly in `n` from the sizes it has, or left
+    out if the catalog says `"extrapolate": false`.
 
     Raises `ValueError` if a timing is not of the release it is filed under,
     i.e., its driver reported another version, and `KeyError` if the catalog
@@ -253,6 +258,8 @@ def load_points(
     for (key, size), record in records.items():
         by_unit[key][size] = record
 
+    catalog = load_catalog()
+
     # the time of a sweep of each config, per release and device
     slots: dict[tuple[str, str, str], dict[str, tuple[float, bool, dict]]] = (
         defaultdict(dict)
@@ -265,6 +272,9 @@ def load_points(
             if not smaller:
                 continue
             record = sizes[smaller[-1]]
+            release = catalog.get((record["impl"], record["version"]))
+            if release and not release.extrapolate:
+                continue
             # proportional to n from the largest size timed; with two sizes, the
             # straight line through both. Past the cache sizes the cost per row
             # is constant, so a line with an intercept extrapolates better than
@@ -279,7 +289,6 @@ def load_points(
         slot = (record["impl"], record["version"], record["device"])
         slots[slot][record["config"]] = (sweep_s, extrapolated, record)
 
-    catalog = load_catalog()
     points = []
     for (impl, version, device), configs in slots.items():
         record = next(iter(configs.values()))[2]

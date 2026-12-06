@@ -1,0 +1,15 @@
+Compile fix only, for current clang and libc++ (C++11 and later): make_pair
+with explicit template arguments takes rvalue references, which an lvalue
+does not bind to. DataSet::InitSampling, which the BDT does not use.
+
+--- a/tmva/src/DataSet.cxx
++++ b/tmva/src/DataSet.cxx
+@@ -384,7 +384,7 @@
+    fSamplingEventList.at( treeIdx ).reserve( nEvts );
+    fSamplingSelected.at( treeIdx ).reserve( fSamplingNEvents.at(treeIdx) );
+    for (Long64_t ievt=0; ievt<nEvts; ievt++) {
+-      std::pair<Float_t,Long64_t> *p = new std::pair<Float_t,Long64_t>(std::make_pair<Float_t,Long64_t>(1.0,ievt));
++      std::pair<Float_t,Long64_t> *p = new std::pair<Float_t,Long64_t>(std::make_pair(Float_t(1.0),ievt));
+       fSamplingEventList.at( treeIdx ).push_back( p );
+    }
+

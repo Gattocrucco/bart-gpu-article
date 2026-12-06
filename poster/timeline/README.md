@@ -52,6 +52,16 @@ Fixed across all implementations of a method, whatever the package default is:
 
 Everything else stays at the package default of that release.
 
+The two groups of the figure are BART and every other ensemble of regression
+trees made by boosting or by bagging. A release that cannot be given one of
+the settings above is timed all the same if the departure costs it time, or
+changes its time little, and the departure is written in its notes: bagging
+over all the features stands for a random forest (Weka, ipred), AdaBoost.R2
+for gradient boosting (TMVA in 2009), trees that stop at depth 25 for fully
+grown ones (OpenCV). It is left out if the departure spares it most of the
+work: boosting over stumps, trees of 2 leaves, is not timed (Weka 3.2). See
+*From gbm to pgbrt* for each case.
+
 A release can have several **configs**: named algorithm variants such as
 `exact` / `hist` / `gpu_hist`. List the release's default algorithm and the
 fastest one it offers when they differ, plus the GPU one if it has it.
@@ -143,10 +153,14 @@ between, and where its use of threads changed:
 | `randomjungle` | 1.2.362 (2011, dated by its paper: May 2010), 2.1.0 | Random Jungle, the predecessor of ranger: C++, a sort at every node, the trees in OpenMP threads |
 | `bst` | 0.2 (March 2011), 0.3-24 | R: boosting as a loop over `rpart` |
 | `ipred` | 0.4-0 (March 2002), 0.9-16 | R: bagging of `rpart` trees |
+| `tmva-bdt` | 5.24.00 (June 2009) | the boosted decision trees of TMVA, in ROOT: C++, splits on a histogram of each feature made anew at every node, one thread. This is AdaBoost.R2, its only boosting for regression in that release |
+| `tmva-gbt` | 5.26.00 (December 2009), 5.28.00, 6.40.04 | its gradient boosting, with a Huber loss in ROOT 5, in threads in ROOT 6 |
+| `tmva-rf` | 5.24.00, 6.40.04 | its bagging of randomised trees: a random forest |
 
-They are in the families `weka` and `opencv`, and in `othertrees` (jforests),
-`rforest` (Random Jungle, ipred) and `gbm` (bst), built and timed on the
-laptop only.
+They are in the families `weka`, `opencv` and `tmva`, and in `othertrees`
+(jforests), `rforest` (Random Jungle, ipred) and `gbm` (bst), built and timed
+on the laptop only. The releases of TMVA go by the version of the ROOT they
+came in: they are TMVA 4.0.1, 4.0.4 and 4.1.0, and the TMVA of ROOT 6.
 
 What they change, at n = 10^7:
 
@@ -164,8 +178,18 @@ What they change, at n = 10^7:
   are 2.7 to 6 times slower: 2.0 reworked the tree code to use less memory,
   at twice the time per thread, and its threads, which share out the features
   at each node, do not make up for it (see the notes in the catalog).
-- **2010**: Random Jungle takes 2.5 hours on 6 threads, 1.5 times less than
-  OpenCV. It is in the figure at the date of its paper, May 2010, although
+- **2009**: the boosted trees of TMVA in ROOT 5.24 take 3.2 hours on one
+  thread, 1.18 times less than the forest of OpenCV 1.0: a small step, and
+  smaller at smaller n (1.06 at 10^5), but more than two timings of the same
+  release differ by (see *Precision*). They are AdaBoost.R2, not gradient
+  boosting. The rest of TMVA is off the frontier: its forest of the same
+  release takes 8.7 hours, its gradient boosting 4.2 hours in ROOT 5.28
+  (December 2010), and in ROOT 5.26, a year earlier, 29 times longer than that
+  at 10^5, the only size it was timed at. The latest ROOT, on 6 threads, takes
+  3.0 hours for gradient boosting and 8.5 for the forest: what TMVA took on
+  one thread in 2009.
+- **2010**: Random Jungle takes 2.5 hours on 6 threads, 1.25 times less than
+  TMVA. It is in the figure at the date of its paper, May 2010, although
   what was timed is a release of 2011: see below. The boosted trees of OpenCV
   2.2 (December 2010) take the same 3.8 hours as its forest of 2006, so they
   are off the frontier.
@@ -216,6 +240,24 @@ What to keep in mind about them:
   n = 10^5. The time is that of growing the whole tree, which sorts the rows
   of every node by each feature in turn. Each tree keeps the rows of all its
   nodes, so at 10^6 the timing is the difference between 1 tree and 2.
+- **TMVA is the code of 2009 on the ROOT of 2026.** ROOT 5 predates Apple
+  silicon, so the `tmva` sources of each ROOT 5 release are compiled against
+  the libraries of ROOT 6.40 from conda-forge, never its own TMVA. The files
+  that grow the trees are compiled as they were released; what was changed
+  to make the rest compile is in the catalog.
+- **The boosting of TMVA in June 2009 is AdaBoost.R2**, not gradient
+  boosting: there is no learning rate, and the prediction is a weighted
+  median of the trees. Its gradient boosting came in December 2009, with a
+  Huber loss, the only one it has until ROOT 6, and with a sort of the
+  residuals at every tree that makes its time grow like n^2; ROOT 5.28, a
+  year later, mended the sort. A leaf of its boosted trees holds 40 rows or
+  more, the default of ROOT 5 (10 in 5.28); the driver sets the same 40 in
+  ROOT 6, whose default, 0.2% of the rows, would stop the trees before depth
+  6. In every release the data are in single precision, and the cuts tried
+  at a node are a grid over the range of the feature there: 255 for
+  boosting, and 20, the default, for the forest. The forest gives each row
+  a Poisson weight instead of drawing n rows, and its first tree, in ROOT
+  5.24, is grown on the data as they are.
 - **Random Jungle is dated by its paper, and timed in a later release.** The
   paper came out on 26 May 2010, with release 1.0.352, which is lost: the
   earliest source that survives is a fork of 1.2.362, with test outputs of
@@ -226,7 +268,7 @@ What to keep in mind about them:
   grown, and its last entry about the speed of regression trees is of a
   release long before the paper. If the assumption is wrong, the point belongs
   in September 2011, after pgbrt and jforests and above them: the frontier
-  would then stay at the 3.8 hours of OpenCV until pgbrt.
+  would then stay at the 3.2 hours of TMVA until pgbrt.
 - **ipred** is in a results file of its own, `m1pro-ipred.jsonl`, which the
   figure does not read. Its time per tree grows like n^2: 133 times from 10^4
   to 10^5 with the rpart of 2002, 42 times with the current one. So it cannot
@@ -246,10 +288,7 @@ on:
   with its 6 threads;
 - Mahout, which needs Hadoop, and the R packages built on conditional
   inference trees (party, mboost);
-- RankLib and JSAT, whose trees came after jforests;
-- the boosted trees of ROOT's TMVA (regression from 2009), on one thread but
-  on histograms: the one of these that could have been on the frontier, from
-  2009 to 2011. ROOT 5 predates Apple silicon, and building it was not tried.
+- RankLib and JSAT, whose trees came after jforests.
 
 And one that was tried and is not the task: the boosting of Weka before 3.3.5.
 `AdditiveRegression` is there from 3.1.9 (October 2000), with a number of
@@ -316,6 +355,15 @@ longer at 10^6 than at 10^5, so from 10^5 alone it would look 2.3 times
 faster at 10^7 than it does from both. A release timed at one size that lands
 on a frontier is to be timed at the next one, or left out.
 
+A release whose time is known to grow much faster than n, and that could be
+timed at one size only, is not extrapolated: with `"extrapolate": false` in
+the catalog the figure draws it at the sizes it was timed at and leaves it out
+at the larger ones. This is the gradient boosting of TMVA in ROOT 5.26, which
+takes 132 times longer at 10^5 than at 10^4: proportionally to n it would show
+4.7 days at 10^7, where the n^2 law gives 100 times more. (ipred, whose time
+grows the same way, is kept out by its results file instead: see *From gbm to
+pgbrt*.)
+
 Environments are not portable between GPU architectures: old GPU releases run
 on newer cards only through code that the driver compiles on the fly and
 caches, and bartz 0.4.0 needs a newer JAX (0.4.33 instead of 0.4.26) on a
@@ -342,7 +390,10 @@ at 10^6, in the evening and in the night after: the times differ by 2 to 4%,
 and by 12% for Weka 3.3.5, whose first timing had the machine in use. So the
 steps of a few percent on the CPU part of the frontier are accidents too: the
 three releases of jforests, the boosting of OpenCV 2.2 after the forest of
-1.0, the last two of H2O.
+1.0, the last two of H2O. The step of TMVA below OpenCV 1.0 is beyond that, if
+not by much: at 10^6 the boosting of ROOT 5.24 took 1148 s per 200 trees in
+the final timing and 1192 and 1198 s in two rough ones on a busy machine,
+against 1346 and 1394 s for OpenCV.
 
 A program that deals its trees out to its threads when it starts needs work
 amounts that are multiples of the thread count (`work_per_thread` in the
@@ -458,6 +509,9 @@ Anything else may go to stdout before the last line, or to stderr.
 - `label`, optional: the name of the release in the figure, where the package
   and the version would mislead (mpibart, Random Jungle 1.2.362: see the end
   of *Running*).
+- `extrapolate`, optional: false where the time of the release grows much
+  faster than `n`, so that `plot.py` leaves it out at the sizes it was not
+  timed at instead of extrapolating (see *Machines*).
 - `stage`: 1 for the scouting releases, 2 for the others (see *Which releases*).
 - `status`: `"todo"`, `"ok"` (builds, runs, and passes the sanity check on the
   small dataset) or `"failed"` (with the reason in `notes`). The harness only
@@ -575,6 +629,12 @@ for d in n100000_p100 n1000000_p100; do
         'weka/*' 'opencv/*' 'othertrees/jforests/*' 'rforest/randomjungle/*' \
         'gbm/bst/*'
 done
+# TMVA: at 10^6 over a longer difference, since each run spends a minute on
+# its data before the first tree, and without the gradient boosting of ROOT
+# 5.26, whose time grows like n^2
+harness --data poster/timeline/data/n100000_p100 --target 10 --timeout 900 --only 'tmva/*'
+harness --data poster/timeline/data/n1000000_p100 --target 60 --timeout 1800 --only \
+    'tmva/tmva-bdt/*' 'tmva/tmva-rf/*' 'tmva/tmva-gbt/5.28.00/*' 'tmva/tmva-gbt/6.40.04/*'
 # ipred, into the file that the figure does not read
 uv run python poster/timeline/gen_data.py -n 10000
 ipred() {

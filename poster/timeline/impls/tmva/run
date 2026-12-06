@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# usage: run <impl> <version> <config> --data DIR --work W --threads T
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+impl=$1 version=$2 config=$3
+shift 3
+export TL_COMMON="${TL_COMMON:-$here/../../common}"
+# the driver compiled for that release (setup-mac.sh): with the tmva/ sources
+# of a ROOT 5 release, or against the current ROOT and its TMVA. Without it,
+# fail (no TL_FALLBACK: there is no installed TMVA to fall back to)
+env=$here/envs/tmva-$version
+if [ ! -x "$env/bin/bench" ]; then
+    echo "no environment of $impl $version, $env/bin/bench is missing: run setup-mac.sh" >&2
+    exit 1
+fi
+exec "$env/bin/bench" --impl "$impl" --version "$version" --config "$config" "$@"
