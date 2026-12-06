@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # usage: run <impl> <version> <config> --data DIR --work W --threads T
 # impl is weka (AdditiveRegression of REPTrees) or weka-bagging (Bagging of
-# REPTrees), both in the environment envs/weka-<version> of setup-mac.sh: a
+# REPTrees; of the trees of M5Prime in 3.2, which has no REPTree, config m5),
+# both in the environment envs/weka-<version> of setup-mac.sh: a
 # JDK and the weka.jar of the release. The driver BenchWeka.java is compiled
 # against that jar, into envs/weka-<version>/classes, whenever it is newer.
 set -euo pipefail

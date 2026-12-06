@@ -10,6 +10,12 @@
  * - weka-bagging/forest: weka.classifiers.meta.Bagging of W unpruned REPTrees
  *   of unlimited depth, bags of 100% of the data, minimum leaf weight 5, on
  *   T execution slots where the release has them.
+ * - weka-bagging/m5, in 3.2 only, which has no REPTree: weka.classifiers.Bagging
+ *   of W regression trees of weka.classifiers.m5.M5Prime (-O r), whose pruning
+ *   cannot be turned off.
+ * - weka/stump and weka/m5, in 3.2 only, and not in the catalog (see the
+ *   README): AdditiveRegression over its default DecisionStump, and over those
+ *   M5Prime trees. Neither can be given a depth of 6.
  *
  * Everything else is at the defaults of the release. The option letters
  * changed between releases (see options()); the effective options, as the
@@ -23,7 +29,7 @@
  * buildClassifier, the test RMSE comes from classifyInstance.
  *
  * Version: weka.core.Version.VERSION where the jar has it (3.6.0 and 3.8.7
- * here); otherwise (3.3.5, 3.4, which carry no version string) the SHA-1 of the
+ * here); otherwise (3.2, 3.3.5, 3.4, which carry no version string) the SHA-1 of the
  * loaded weka.jar, looked up in the table below of the jars that setup-mac.sh
  * extracts from the release files of SourceForge, whose MD5 it checks against
  * SourceForge's.
@@ -57,6 +63,8 @@ public class BenchWeka {
   /** SHA-1 of the weka.jar of the releases that have no version string. */
   static final Map<String, String> JAR_SHA1 = new HashMap<String, String>();
   static {
+    // weka-3-2/3.2/weka-3-2.jar, MD5 492f1035c4a5164649c42ea9ecd60c2c
+    JAR_SHA1.put("77b90ca1ea875695a5c36e231439da8b203105a7", "3.2");
     // weka-3-3/3.3.5/weka-3-3-5.jar, MD5 9d5552d1e58c321e3c2c49b4988dc0f9
     JAR_SHA1.put("922e0e74944f1a9bcd49409679ade13f72353c1e", "3.3.5");
     // weka-3-4/3.4/weka-3-4.jar, MD5 3c1c214644fe429c99d9320499cee045
@@ -117,7 +125,12 @@ public class BenchWeka {
     }
     Classifier first = firstTree(model);
     String extra = ", \"trees\": " + trees;
-    if (first != null) {
+    if (first != null && first.getClass().getName().endsWith(".M5Prime")) {
+      // its text form is the whole tree, node by node: only count the leaves
+      // that the pruning left
+      Object leaves = first.getClass().getMethod("measureNumLeaves").invoke(first);
+      extra += ", \"first_tree_leaves\": " + ((Double) leaves).longValue();
+    } else if (first != null && !first.getClass().getName().endsWith(".DecisionStump")) {
       String text = first.toString();
       extra += ", \"first_tree_depth\": " + depth(text);
       System.err.println("first tree:" + (text.length() > 4000 ? text.substring(0, 4000) + "..." : text));
@@ -135,11 +148,22 @@ public class BenchWeka {
 
   /** The options of the classifier, by impl, config and release. */
   static String[] options(String impl, String config, String version, int work, int threads) {
+    boolean v32 = version.equals("3.2");
     boolean v333 = version.startsWith("3.3.");
     boolean v34 = version.startsWith("3.4");
+    // the regression tree of 3.2: M5' with a constant at the leaves instead
+    // of a linear model
+    String m5 = "weka.classifiers.m5.M5Prime";
+    String[] m5Opts = {"-O", "r"};
     // REPTree: -P no pruning; the maximum depth is -D up to 3.4, -L after
     String depthFlag = (v333 || v34) ? "-D" : "-L";
-    if (impl.equals("weka")) {
+    if (impl.equals("weka") && v32) {
+      // -B "classifier options", -M maximum number of models
+      check(config.equals("stump") || config.equals("m5"), "config of weka 3.2: stump, m5");
+      String base = config.equals("stump") ? "weka.classifiers.DecisionStump"
+          : m5 + " " + join(m5Opts);
+      return new String[] {"-S", "0.1", "-M", "" + work, "-B", base};
+    } else if (impl.equals("weka")) {
       check(config.equals("reptree"), "config of weka: reptree");
       String base = "weka.classifiers.trees.REPTree";
       String[] baseOpts = {"-P", depthFlag, "6"};
@@ -153,6 +177,9 @@ public class BenchWeka {
         // IteratedSingleClassifierEnhancer: -I iterations, -W classifier -- options
         return concat(new String[] {"-S", "0.1", "-I", "" + work, "-W", base, "--"}, baseOpts);
       }
+    } else if (impl.equals("weka-bagging") && v32) {
+      check(config.equals("m5"), "config of weka-bagging 3.2: m5");
+      return concat(new String[] {"-P", "100", "-I", "" + work, "-W", m5, "--"}, m5Opts);
     } else if (impl.equals("weka-bagging")) {
       check(config.equals("forest"), "config of weka-bagging: forest");
       // fully grown: no depth limit, no pruning; minimum leaf weight 5
@@ -168,9 +195,11 @@ public class BenchWeka {
   }
 
   static Classifier newClassifier(String impl) throws Exception {
-    String name = impl.equals("weka") ? "weka.classifiers.meta.AdditiveRegression"
-        : "weka.classifiers.meta.Bagging";
-    return (Classifier) Class.forName(name).newInstance();
+    String name = impl.equals("weka") ? "AdditiveRegression" : "Bagging";
+    // up to 3.2 the meta-classifiers are in weka.classifiers itself
+    String pkg = hasClass("weka.classifiers.meta." + name) ? "weka.classifiers.meta."
+        : "weka.classifiers.";
+    return (Classifier) Class.forName(pkg + name).newInstance();
   }
 
   /** Training or test Instances: p numeric attributes and a numeric class. */
@@ -204,8 +233,8 @@ public class BenchWeka {
       Object models = field(model, "m_additiveModels");
       if (models != null) {
         int size = ((FastVector) models).size();
-        // ZeroR first; 3.3.5 then drops the last tree it built
-        return version.startsWith("3.3.") ? size : size - 1;
+        // ZeroR first; up to 3.3.5 it then drops the last tree it built
+        return version.startsWith("3.3.") || version.equals("3.2") ? size : size - 1;
       }
       Object its = field(model, "m_NumIterationsPerformed");
       if (its == null) {

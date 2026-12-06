@@ -38,9 +38,11 @@ Fixed across all implementations of a method, whatever the package default is:
 
 - **All**: regression, squared error / Gaussian likelihood, no validation set,
   no early stopping, no cross-validation, no evaluation during training.
-- **Gradient boosting**: trees of depth 6 (at most 64 leaves; for leaf-wise
-  growers set both the depth limit and 64 leaves), learning rate 0.1, no row or
-  column subsampling, 255/256 histogram bins where configurable.
+- **Gradient boosting**: trees of at most 64 leaves, by a depth limit of 6
+  where the package has one (leaf-wise growers get both the depth limit and
+  the 64 leaves), by the number of leaves alone where it has none (gbm,
+  jforests); learning rate 0.1, no row or column subsampling, 255/256
+  histogram bins where configurable.
 - **Random forest**: fully grown trees, `mtry = 33` (`p / 3`), minimum node
   size 5, bootstrap sample of size `n`.
 - **BART**: 200 trees, the package's default prior (the standard one is
@@ -134,7 +136,7 @@ between, and where its use of threads changed:
 | implementation | releases | what it is |
 | --- | --- | --- |
 | `weka` | 3.3.5 (January 2003), 3.4, 3.6.0, 3.8.7 | Weka's `AdditiveRegression` of `REPTree`s: boosting of trees that sort each feature once per tree. Java, one thread |
-| `weka-bagging` | 3.3.5, 3.8.7 | Weka's `Bagging` of unpruned `REPTree`s, in threads from 3.7.1 (2010) |
+| `weka-bagging` | 3.2 (March 2001), 3.3.5, 3.8.7 | Weka's `Bagging`: in 3.2, which has no `REPTree`, of the regression trees of `M5Prime`, which sort the rows by every feature at every node; from 3.3.5 of unpruned `REPTree`s, in threads from 3.7.1 (2010) |
 | `opencv-rf` | 1.0.0 (October 2006), 2.0.0, 2.2.0, 2.4.13.7, 5.1.0 | the random forest of OpenCV's `ml` module: C++, exact splits on features sorted once per tree, the split search in threads from 2.0 to 2.4 |
 | `opencv-gbt` | 2.2.0 (December 2010), 2.3.1, 2.4.13.7 | the gradient boosted trees of the same module, on the same tree code |
 | `jforests` | 0.0.1 (September 2011), 0.3, 0.5 | boosting on histograms, Java, the split search in threads |
@@ -148,6 +150,12 @@ laptop only.
 
 What they change, at n = 10^7:
 
+- **2001**: the bagging of Weka 3.2 takes 26 days, on one thread. It is the
+  earliest release in the figure, a year older than Breiman's Fortran and
+  randomForest, which take 54 days, so the frontier starts with it and the two
+  forests of 2002 are off it. This holds for large n only: at 10^5 the Fortran
+  is 3.1 times faster than Weka 3.2, at 10^6 it is 2 times slower, since its
+  time grows 90 times between the two sizes and that of Weka 14.5 times.
 - **2003**: Weka 3.3.5 came out a month before gbm 0.6 and takes 2.8 days
   where gbm takes 2.4, so both are on the frontier, a small step apart. The
   later releases of Weka are no faster.
@@ -166,8 +174,8 @@ What they change, at n = 10^7:
   staircase of H2O and xgboost releases that the third stage found from 2014
   on is off the frontier until then. The later releases of jforests are on
   it, 4% and 9% below the first: the same time, within the error.
-- bst (17 hours, in 2011) and the bagging of Weka (4 days, in 2003) are off
-  the frontier.
+- bst (17 hours, in 2011) and the bagging of Weka 3.3.5 (4 days, in 2003) are
+  off the frontier.
 
 What to keep in mind about them:
 
@@ -199,6 +207,15 @@ What to keep in mind about them:
   3.3.5 drops the last tree it builds. Bagging, in Weka and in ipred, is not a
   random forest: every split looks at all 100 features, 3 times the split
   search of `mtry = 33`.
+- **Weka 3.2 bags the regression trees of M5'**, the only trees it has for a
+  numeric target besides stumps. The split is M5's own: it maximizes the
+  reduction of the fifth root of the variance, not of the variance, over the
+  cuts that leave a fifth of the rows of the node on each side. Nodes are
+  split down to 4 rows, and the grown tree is then pruned, which cannot be
+  turned off and removes most of it on these data: 1875 leaves are left at
+  n = 10^5. The time is that of growing the whole tree, which sorts the rows
+  of every node by each feature in turn. Each tree keeps the rows of all its
+  nodes, so at 10^6 the timing is the difference between 1 tree and 2.
 - **Random Jungle is dated by its paper, and timed in a later release.** The
   paper came out on 26 May 2010, with release 1.0.352, which is lost: the
   earliest source that survives is a fork of 1.2.362, with test outputs of
@@ -232,10 +249,17 @@ on:
 - RankLib and JSAT, whose trees came after jforests;
 - the boosted trees of ROOT's TMVA (regression from 2009), on one thread but
   on histograms: the one of these that could have been on the frontier, from
-  2009 to 2011. ROOT 5 predates Apple silicon, and building it was not tried;
-- bagging in Weka before 3.3.5: its `Bagging` takes a numeric target from 3.2
-  (March 2001), a year before Breiman's Fortran, where the figure starts.
-  Whether that release has a tree learner fit for the task was not checked.
+  2009 to 2011. ROOT 5 predates Apple silicon, and building it was not tried.
+
+And one that was tried and is not the task: the boosting of Weka before 3.3.5.
+`AdditiveRegression` is there from 3.1.9 (October 2000), with a number of
+iterations from 3.2, but the trees of those releases cannot be given 64
+leaves. They are the stump, a tree of 2 leaves, and the regression tree of
+`M5Prime`, grown to leaves of 1 to 3 rows. At n = 10^4 the boosting of 3.2
+takes 26 s per 200 stumps and 1850 s per 200 trees of `M5Prime`, where the
+boosting of 3.3.5 at depth 6 takes 50 s and the bagging of 3.2 itself 1070 s.
+Over stumps it is spared most of the work; over the trees of `M5Prime` it is
+slower than the bagging of the same release, which is the one in the figure.
 
 And by the rules: what only classifies (FastRandomForest, PARF, FEST, Weka's
 own random forest until 2014 and many others), what is closed (Friedman's
@@ -545,7 +569,8 @@ for d in n100000_p100 n1000000_p100; do
 done
 # from gbm to pgbrt
 for d in n100000_p100 n1000000_p100; do
-    # --timeout 1800 at 10^6, 3600 for bst; weka-bagging 3.8.7 only at 10^5
+    # --timeout 1800 at 10^6, 3600 for bst, 7200 for weka-bagging 3.2;
+    # weka-bagging 3.8.7 only at 10^5
     harness --data poster/timeline/data/$d --target 10 --timeout 900 --only \
         'weka/*' 'opencv/*' 'othertrees/jforests/*' 'rforest/randomjungle/*' \
         'gbm/bst/*'

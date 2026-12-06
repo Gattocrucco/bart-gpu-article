@@ -33,6 +33,9 @@ build() {
 
 recipe() {
     case "$1" in
+    # the first release whose Bagging takes a numeric class; its regression
+    # trees are those of M5Prime
+    3.2) build 3.2 weka-3-2/3.2/weka-3-2.jar 492f1035c4a5164649c42ea9ecd60c2c weka-3-2/weka.jar ;;
     # the first release whose REPTree grows regression trees and has a depth
     # limit (3.3.4's REPTree is for nominal classes only and has no depth limit)
     3.3.5) build 3.3.5 weka-3-3/3.3.5/weka-3-3-5.jar 9d5552d1e58c321e3c2c49b4988dc0f9 weka-3-3-5/weka.jar ;;
@@ -47,6 +50,6 @@ recipe() {
 }
 
 if [ $# -eq 0 ]; then
-    set -- 3.3.5 3.4 3.6.0 3.8.7
+    set -- 3.2 3.3.5 3.4 3.6.0 3.8.7
 fi
 for version in "$@"; do recipe "$version"; done

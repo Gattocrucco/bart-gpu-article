@@ -95,6 +95,29 @@
     {
       "impl": "weka-bagging",
       "method": "forest",
+      "version": "3.2",
+      "date": "2001-03-14",
+      "date_source": "SourceForge file listing (weka-3-2/3.2/weka-3-2.jar)",
+      "stage": 2,
+      "work_min": 1,
+      "configs": [
+        {
+          "name": "m5",
+          "device": "cpu",
+          "parallel": false
+        }
+      ],
+      "default_config": "m5",
+      "status": "todo",
+      "notes": "",
+      "mac": {
+        "status": "ok",
+        "notes": "macOS arm64 (M1 Pro): setup-mac.sh 3.2. weka.jar from the release file weka-3-2.jar of SourceForge's weka project (weka-3-2/3.2/, MD5 492f1035c4a5164649c42ea9ecd60c2c as listed by SourceForge), unmodified. JDK, driver and JVM options as for weka 3.3.5 (see there). WHY THIS RELEASE: the first whose Bagging takes a numeric class (revision 1.14 averages the predictions of the trees; the Bagging of 3.1.9, revision 1.10, source in its weka-src.jar, only counts votes). WHICH TREES: 3.2 has no REPTree (it comes in 3.3.1, for regression in 3.3.5); its learners of trees for a numeric class are weka.classifiers.m5.M5Prime and DecisionStump. Config m5: weka.classifiers.Bagging -P 100 -I W -W weka.classifiers.m5.M5Prime -- -O r: bags of n rows drawn with replacement (the bootstrap), and M5' as a regression tree (-O r: a constant at each leaf, not the linear model of a model tree; it also turns M5's smoothing off). Everything else at the defaults: pruning factor 2 (-F), seed 1. DEPARTURES from the settings, none of which has an option: (1) bagging, not a random forest: every split looks at all 100 features, about 3 times the split search of mtry = 33, as in the later weka-bagging. (2) The split is M5's: it maximizes the reduction of the fifth root of the variance of y (Impurity of order 5), not of the variance, and only over the cut points that leave a fifth of the rows of the node or more on each side (SplitInfo.attrSplit), so the trees are balanced. (3) A node is split while it has 4 rows or more (SPLIT_NUM = 3.5) and its sd of y is at least 5% of the root's: fully grown, with leaves of 1 to 3 rows where the settings say 5. (4) The grown tree is then pruned, by M5's comparison of the error of a subtree with that of a leaf, which cannot be turned off, and it prunes a lot on these data: the first tree keeps 105 leaves at n=1e4 and 1875 at n=1e5. The time is still that of growing the full tree, which comes first. HOW IT GROWS: at every node M5Prime sorts the rows of the node by each feature in turn (Instances.sort, a quicksort of the Instance objects) and scans them, with two calls of Math.pow per cut point; then it copies the rows into the two children. Single-threaded. The driver counts the trees (the m_Classifiers of Bagging) and reads the leaves of the first one from M5Prime.measureNumLeaves. Version: the jar has no version string, so the driver looks the SHA-1 of the loaded weka.jar up in its table, as for 3.3.5. NOT IN THE CATALOG, the boosting of 3.2 (AdditiveRegression, there from 3.1.9 of 2000-10-17, with a number of iterations from 3.2): its trees cannot be given a depth of 6. Over DecisionStump, a tree of 2 leaves, it takes 26 s per 200 at n=1e4 (the driver's weka 3.2 stump; W 10 and 50: fit_s 1.48 and 6.62), where the trees of depth 6 of weka 3.3.5 take 50; over M5Prime -O r, trees of any depth, 1850 s (weka 3.2 m5; W 2 and 6: 11.9 and 48.9). ROUGH TIMINGS (2026-12-06, outside the harness, on a machine busy with other jobs), s per 200 trees: 1071 at n=1e4 (W 2 and 6: fit_s 11.0 and 32.4), 19,800 at n=1e5 (W 1 and 2: fit_s 76.3 and 175.2; the first tree alone would give 15,000). Test RMSE 0.977 with 6 trees at n=1e4 and 0.974 with 2 at n=1e5, where the sd of y is 1.01: the pruned trees learn slowly. MEMORY: peak RSS 0.31 GB at n=1e4 (6 trees), 1.07 GB at n=1e5 with 2 trees and 0.67 with 1: every tree keeps the rows of all its nodes, about 0.4 GB a tree at n=1e5. So at n=1e6 only 1 and 2 trees are expected to fit under -Xmx10g: work_min 1. FINAL TIMINGS (2026-12-06, harness, idle machine, in results/m1pro.jsonl), s per 200 trees: 14,980 at n = 1e5 (W 1 and 2: fit_s 75.79 and 150.69) and 217,300 at 1e6 (W 1 and 2: 1039 and 2125, under -Xmx10g, with --timeout 7200; the first tree has 20,763 leaves), so 25.9 d at 1e7 on the straight line through the two. Breiman's Fortran of 2002 takes 4787 at 1e5, 3.1 times less, but 430,400 at 1e6, 2 times more, and 54.2 d at 1e7: at 1e6 and 1e7 this release starts the frontier and the forests of 2002 are off it; at 1e5 they are on it."
+      }
+    },
+    {
+      "impl": "weka-bagging",
+      "method": "forest",
       "version": "3.3.5",
       "date": "2003-01-19",
       "date_source": "SourceForge file listing (weka-3-3/3.3.5/weka-3-3-5.jar)",
