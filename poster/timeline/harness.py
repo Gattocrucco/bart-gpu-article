@@ -128,6 +128,7 @@ def load_units(only: list[str]) -> list[dict]:
                         "work_unit": option(levels, "work_unit"),
                         "work_min": option(levels, "work_min", 2),
                         "work_max": option(levels, "work_max", 400),
+                        "work_per_thread": option(levels, "work_per_thread", False),
                     }
                 )
     return units
@@ -229,8 +230,14 @@ def time_unit(
     The work amount grows until one run takes `target` seconds more than the
     previous one, so that the difference is well above the noise of the fixed
     costs, or until it hits the work cap or the time budget.
+
+    A unit with `work_per_thread` deals its trees out to the threads in equal
+    shares when it starts, the remainder to one of them, and takes the time of
+    the largest share: it is timed at multiples of the thread count only, where
+    the shares are equal.
     """
     runs: list[dict] = []
+    step = threads if unit["work_per_thread"] else 1
 
     def go(work: int) -> dict:
         run = run_once(unit, data_dir, work, threads, cpus, timeout, log_path)
@@ -239,7 +246,7 @@ def time_unit(
         print(f"    work {work}: {detail} (wall {run['wall_s']:.3g} s)", flush=True)
         return run
 
-    go(unit["work_min"])
+    go(step * math.ceil(unit["work_min"] / step))
     while runs[-1]["ok"] and len(runs) < MAX_RUNS:
         last = runs[-1]
         if len(runs) == 1:
@@ -264,6 +271,7 @@ def time_unit(
             within_budget,
         )
         work = math.ceil(work) if work == want else math.floor(work)
+        work -= work % step
         if work < 1.5 * last["work"]:
             break
         go(work)

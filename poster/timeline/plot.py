@@ -731,11 +731,12 @@ def candidates(
     # a soft preference to stay out of the band between the two frontiers
     costs = costs + in_band(scene, (boxes[:, :2] + boxes[:, 2:]) / 2)
     if must:
-        # A doubt about the marker named costs as much as leaving the axes or
-        # covering the legend; covering a line or a marker hides data, and
-        # costs more than a leader that crosses a line.
+        # A doubt about the marker named costs as much as covering the legend;
+        # covering a line or a marker hides data, and costs more than a leader
+        # that crosses a line. Leaving the axes costs more than all of these
+        # together: out there the label is on the ticks, or cut by the page.
         costs += (
-            100 * outside
+            1000 * outside
             + 100 * blocked
             + 100 * into
             + 100 * ~clear
